@@ -61,6 +61,22 @@ test('el banco ofrece las cuatro pestañas y las etiquetas estáticas están tra
   }
 });
 
+test('el dado del banco está junto al contador con icono y textos bilingües', () => {
+  const toolbar = html.match(/<div id="config-toolbar"[^>]*>([\s\S]*?)<div id="config-list-container"/)[1];
+  const actions = toolbar.match(/<div class="config-toolbar-actions">([\s\S]*?)<\/div>/)[1];
+  assert.match(actions, /<button[^>]*id="btn-bank-dice"[^>]*>\s*<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dice"><\/use><\/svg>\s*<\/button>\s*<span id="config-slots-count"[^>]*>9 \/ 9<\/span>/);
+
+  const labels = {
+    'bank.dice.sounds': ['Sonido aleatorio en el hueco 9', 'Random sound in slot 9'],
+    'bank.dice.accomp': ['Acompañamiento aleatorio en el hueco 9', 'Random accompaniment in slot 9'],
+    'bank.dice.drums': ['Batería aleatoria en el hueco 9', 'Random drums in slot 9'],
+    'bank.diceRolled': ['🎲 Hueco 9 · Sine', '🎲 Slot 9 · Sine']
+  };
+  for (const [key, translations] of Object.entries(labels)) {
+    assert.deepEqual(languages.map(lang => t(key, lang, { name: 'Sine' })), translations);
+  }
+});
+
 test('la cabecera contiene los ocho botones en orden, con Dado y Ayuda accesibles', async () => {
   const header = html.match(/<header class="hw-header">([\s\S]*?)<\/header>/)[1];
   const actions = header.match(/<div class="header-actions">([\s\S]*?)<\/div>/)[1];
@@ -173,10 +189,10 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   assert.equal(manifest.name, 'ÓRBITA v4 — Sintetizador & Beats');
   assert.equal(manifest.short_name, 'ÓRBITA v4');
   assert.equal(manifest.id, './orbita-v4');
-  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v1';/);
+  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v2';/);
 
   const listeners = new Map();
-  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
+  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
   const deleted = [];
   runInNewContext(serviceWorker, {
     self: { addEventListener: (type, listener) => listeners.set(type, listener), clients: { claim() {} } },
@@ -185,7 +201,7 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   let activation;
   listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['orbita-v4-old']);
+  assert.deepEqual(deleted, ['orbita-v4-hw-v1', 'orbita-v4-old']);
 });
 
 test('el looper tiene cuatro botones de 32 px y un selector de audio oculto', async () => {

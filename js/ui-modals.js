@@ -3,6 +3,7 @@
  */
 
 import { ensureAudioUnlocked, setBackingTrackVolume } from './audio-core.js';
+import { rollSingleBankSlot9 } from './beat-dice.js';
 import { INTERVAL_LABELS, SHORT_INTERVAL_LABELS, resolveLang, t } from './i18n.js';
 import { getState, setState, subscribe } from './state.js';
 import { acquireVocalMicrophoneStream, probeStreamSignal } from './mic-devices.js';
@@ -122,6 +123,25 @@ function stopAllPreviews() {
   stopAccompanimentPreview();
   stopDrumPreview();
   previewingId = null;
+}
+
+function getConfigBankRow(id) {
+  return document.querySelector(`#config-list-container [data-bank-id="${id}"]`);
+}
+
+function playBankPreviewOnce(bankType, id) {
+  const playPreview = {
+    sounds: playPresetPreviewOnce,
+    accomp: playAccompanimentPreviewOnce,
+    drums: playDrumPreviewOnce
+  }[bankType];
+
+  playPreview(id, (_id, active) => {
+    previewingId = active ? `${bankType}_${id}` : null;
+    if (activeConfigTab === bankType) {
+      getConfigBankRow(id)?.querySelector('.bank-preview-btn')?.classList.toggle('is-previewing', active);
+    }
+  });
 }
 
 const translate = (key, vars) => t(key, getState().lang, vars);
@@ -451,6 +471,7 @@ export function renderConfigModalList() {
 
   document.getElementById('config-slots-hint').textContent = t('bank.slotsHint', lang);
   document.getElementById('config-slots-count').textContent = t('bank.slotCount', lang, { count: selectedList.length, max: 9 });
+  setControlLabel(document.getElementById('btn-bank-dice'), t(`bank.dice.${activeConfigTab}`, lang));
 
   listEl.innerHTML = '';
 
@@ -461,6 +482,7 @@ export function renderConfigModalList() {
 
     const row = document.createElement('div');
     row.className = `bank-item${isSelected ? ' is-selected' : ''}`;
+    row.setAttribute('data-bank-id', item.id);
 
     const slotBtn = document.createElement('button');
     slotBtn.type = 'button';
@@ -518,26 +540,8 @@ export function renderConfigModalList() {
     prevBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       ensureAudioUnlocked();
-      const key = `${activeConfigTab}_${item.id}`;
-
       stopAllPreviews();
-
-      if (activeConfigTab === 'sounds') {
-        playPresetPreviewOnce(item.id, (_id, active) => {
-          previewingId = active ? key : null;
-          renderConfigModalList();
-        });
-      } else if (activeConfigTab === 'accomp') {
-        playAccompanimentPreviewOnce(item.id, (_id, active) => {
-          previewingId = active ? key : null;
-          renderConfigModalList();
-        });
-      } else {
-        playDrumPreviewOnce(item.id, (_id, active) => {
-          previewingId = active ? key : null;
-          renderConfigModalList();
-        });
-      }
+      playBankPreviewOnce(activeConfigTab, item.id);
     });
 
     row.appendChild(slotBtn);
@@ -545,6 +549,22 @@ export function renderConfigModalList() {
     row.appendChild(prevBtn);
     listEl.appendChild(row);
   });
+}
+
+function rollConfigBankDice() {
+  if (activeConfigTab === 'settings') return;
+  ensureAudioUnlocked();
+  stopAllPreviews();
+  const rolled = rollSingleBankSlot9(activeConfigTab);
+
+  renderConfigModalList();
+  getConfigBankRow(rolled.id)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  showSessionToast('bank.diceRolled', { name: rolled.name });
+
+  const st = getState();
+  if (!st.drumPlaying && !st.progressionPlaying) {
+    playBankPreviewOnce(rolled.bankType, rolled.id);
+  }
 }
 
 function openConfigModalToTab(tabName) {
@@ -1325,6 +1345,7 @@ export function initModalsUI() {
 
   // --- SERVICIO 1: CONFIGURACIÓN (50 -> 9) ---
   document.getElementById('btn-open-config')?.addEventListener('click', () => openConfigModalToTab(activeConfigTab));
+  document.getElementById('btn-bank-dice')?.addEventListener('click', rollConfigBankDice);
   document.getElementById('btn-close-config')?.addEventListener('click', () => {
     stopAllPreviews();
     stopConfigDeviceTests();

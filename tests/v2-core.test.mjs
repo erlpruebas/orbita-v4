@@ -23,7 +23,7 @@ import {
   ACCOMPANIMENT_PATTERNS, buildPatternGrid, getActiveAccompanimentPattern, onMasterClockStep,
   resolveActiveStepEvent, stopAllAccompaniment
 } from '../js/accompaniment.js';
-import { BEAT_DICE_RECIPES, rollBeatDice } from '../js/beat-dice.js';
+import { BEAT_DICE_RECIPES, rollBeatDice, rollSingleBankSlot9 } from '../js/beat-dice.js';
 import { POPULAR_PROGRESSIONS, selectProgression, setProgressionVisualCallback } from '../js/progressions.js';
 import { getState, setState } from '../js/state.js';
 import {
@@ -1070,6 +1070,63 @@ function mockAudioTimeouts(context, audio) {
     audio.currentTime = time;
   };
 }
+
+const singleBankDiceCases = [
+  ['sounds', 'selectedSounds', 'activeSoundSlot', 8, SYNTH_PRESETS],
+  ['accomp', 'selectedAccompaniments', 'accompaniment', 9, ACCOMPANIMENT_PATTERNS],
+  ['drums', 'selectedDrums', 'activeDrumSlot', 8, DRUM_PATTERNS]
+];
+
+for (const [bankType, selection, active, slot, catalog] of singleBankDiceCases) {
+  test(`el dado de ${bankType} solo cambia y activa su hueco 9 durante 150 tiradas`, context => {
+    const previous = { ...getState() };
+    context.after(() => setState(previous));
+    setState({
+      selectedSounds: [22, 6, 9, 48, 41, 12, 0, 5, 37],
+      selectedAccompaniments: [49, 25, 4, 17, 18, 19, 20, 1, 21],
+      selectedDrums: [47, 28, 8, 3, 10, 15, 7, 31, 24],
+      activeSoundSlot: 2, accompaniment: 3, activeDrumSlot: 4,
+      bpm: 107, rootSemitone: 5, scaleMode: 'm', octaveOffset: -1,
+      progressionIndex: 12, progressionOctave: 1, playMode: 'chord'
+    });
+
+    let seed = 0x20261209;
+    context.mock.method(Math, 'random', () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    });
+
+    const expected = structuredClone(getState());
+    const seen = new Set();
+    for (let roll = 0; roll < 150; roll++) {
+      const { id, name, bankType: rolledBank } = rollSingleBankSlot9(bankType);
+      assert.equal(rolledBank, bankType);
+      assert.ok(Number.isInteger(id) && id >= 0 && id < 50);
+      assert.notEqual(id, expected[selection][8]);
+      assert.equal(name, catalog[id].name);
+      expected[selection][8] = id;
+      expected[active] = slot;
+      assert.deepEqual(getState(), expected);
+      seen.add(id);
+    }
+
+    assert.ok([...seen].some(id => id <= 8));
+    assert.ok([...seen].some(id => id >= 9));
+  });
+}
+
+test('el dado completa los huecos vacíos de un banco sin mover sus favoritos', context => {
+  const { selectedSounds, activeSoundSlot } = getState();
+  context.after(() => setState({ selectedSounds, activeSoundSlot }));
+  context.mock.method(Math, 'random', () => 0);
+  setState({ selectedSounds: [7, 12] });
+
+  const { id } = rollSingleBankSlot9('sounds');
+
+  assert.equal(id, 0);
+  assert.deepEqual(getState().selectedSounds, [7, 12, 1, 2, 3, 4, 5, 6, 0]);
+  assert.equal(getState().activeSoundSlot, 8);
+});
 
 test('el reloj coordina progresión, acompañamiento, teclado, Dado y looper', async context => {
   resetMusicAfter(context);

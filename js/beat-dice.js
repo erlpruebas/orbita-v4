@@ -4,7 +4,7 @@ import { ACCOMPANIMENT_PATTERNS } from './accompaniment.js';
 import { startOrRestartBeatTransport } from './clock-looper.js';
 import { DRUM_PATTERNS } from './drum-engine.js';
 import { POPULAR_PROGRESSIONS } from './progressions.js';
-import { getState } from './state.js';
+import { getState, setState } from './state.js';
 import { SYNTH_PRESETS } from './synth-presets.js';
 import { getNoteNameUpper } from './theory.js';
 import { showSessionToast } from './ui-modals.js';
@@ -95,6 +95,19 @@ function rollBank(bank, catalog) {
   }
   updated.push(id);
   return updated;
+}
+
+export function rollSingleBankSlot9(bankType) {
+  const banks = {
+    sounds: { selection: 'selectedSounds', active: 'activeSoundSlot', slot: DICE_SLOT, catalog: SYNTH_PRESETS },
+    accomp: { selection: 'selectedAccompaniments', active: 'accompaniment', slot: DICE_SLOT + 1, catalog: ACCOMPANIMENT_PATTERNS },
+    drums: { selection: 'selectedDrums', active: 'activeDrumSlot', slot: DICE_SLOT, catalog: DRUM_PATTERNS }
+  };
+  const { selection, active, slot, catalog } = banks[bankType];
+  const updated = rollBank(getState()[selection], catalog);
+  const id = updated[DICE_SLOT];
+  setState({ [selection]: updated, [active]: slot });
+  return { bankType, id, name: catalog[id].name };
 }
 
 export function rollBeatDice() {

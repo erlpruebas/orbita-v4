@@ -511,7 +511,12 @@
 
         <div id="config-toolbar" class="config-toolbar">
           <span id="config-slots-hint">Elige hasta 9 favoritos (numerados 1–9 por orden)</span>
-          <span id="config-slots-count" class="config-slots-pill">9 / 9</span>
+          <div class="config-toolbar-actions">
+            <button type="button" id="btn-bank-dice" aria-label="Sonido aleatorio en el hueco 9" title="Sonido aleatorio en el hueco 9">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dice"></use></svg>
+            </button>
+            <span id="config-slots-count" class="config-slots-pill">9 / 9</span>
+          </div>
         </div>
 
         <div id="config-list-container" class="config-list-container"></div>
