@@ -692,8 +692,9 @@
           </div>
 
           <div class="detected-key-panel">
-            <span class="detected-label" data-i18n="tonality.estimatedKey">Tonalidad estimada (notas en amarillo y verde)</span>
+            <span class="detected-label" data-i18n="tonality.estimatedKey">Tonalidad estimada</span>
             <div id="detected-key-value" class="detected-key-value">— / —</div>
+            <span id="detected-tuning-badge" class="detected-tuning-badge" hidden></span>
             <div class="apply-key-actions">
               <button type="button" id="btn-apply-major" class="hw-btn apply-key-btn btn-major" disabled>
                 APLICAR MAYOR
@@ -701,6 +702,17 @@
               <button type="button" id="btn-apply-minor" class="hw-btn apply-key-btn btn-minor" disabled>
                 APLICAR MENOR
               </button>
+            </div>
+            <div id="detected-alt-row" class="detected-alt-row" hidden>
+              <span id="detected-alt-label"></span>
+              <div class="apply-key-actions">
+                <button type="button" id="btn-apply-alt-major" class="hw-btn apply-key-btn btn-major" disabled>
+                  APLICAR MAYOR
+                </button>
+                <button type="button" id="btn-apply-alt-minor" class="hw-btn apply-key-btn btn-minor" disabled>
+                  APLICAR MENOR
+                </button>
+              </div>
             </div>
           </div>
 

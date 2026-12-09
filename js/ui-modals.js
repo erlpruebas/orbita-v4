@@ -78,7 +78,6 @@ const settingsOptions = {
 };
 let activeConfigTab = 'sounds';
 let previewingId = null;
-let lastDetectedKeyInfo = null;
 let lastTonalitySnapshot = null;
 let customPreview = null;
 let videoJob = null;
@@ -740,6 +739,19 @@ function initSessionsModal() {
 /**
  * Actualiza el DOM del Detector de Tonalidad (Clave de Sol)
  */
+function renderTonalityApplyButtons(pair, majorButton, minorButton, notation) {
+  for (const [button, root, mode, fallback] of [
+    [majorButton, pair?.majorRoot, 'M', 'tonality.applyMajor'],
+    [minorButton, pair?.minorRoot, 'm', 'tonality.applyMinor']
+  ]) {
+    if (!button) continue;
+    button.disabled = !pair;
+    button.textContent = pair
+      ? translate('tonality.applyKey', { key: `${getNoteNameUpper(root, notation)} ${mode}` })
+      : translate(fallback);
+  }
+}
+
 function updateTonalityModalDOM(snapshot) {
   lastTonalitySnapshot = snapshot;
   const micBtn = document.getElementById('btn-mic-toggle');
@@ -779,35 +791,29 @@ function updateTonalityModalDOM(snapshot) {
     if (label) label.textContent = getNoteNameTitle(pc, notation);
   });
 
+  const { detected, alternative, tuningOffsetCents = 0 } = snapshot;
+  const pairLabel = ({ majorRoot, minorRoot }) =>
+    `${getNoteNameTitle(majorRoot, notation)} M / ${getNoteNameTitle(minorRoot, notation)} m`;
   const keyValEl = document.getElementById('detected-key-value');
-  const btnApplyMaj = document.getElementById('btn-apply-major');
-  const btnApplyMin = document.getElementById('btn-apply-minor');
+  if (keyValEl) keyValEl.textContent = detected ? pairLabel(detected) : '— / —';
+  renderTonalityApplyButtons(detected, document.getElementById('btn-apply-major'),
+    document.getElementById('btn-apply-minor'), notation);
 
-  if (snapshot.detected) {
-    lastDetectedKeyInfo = snapshot.detected;
-    const major = `${getNoteNameTitle(snapshot.detected.majorRoot, notation)} M`;
-    const minor = `${getNoteNameTitle(snapshot.detected.minorRoot, notation)} m`;
-    if (keyValEl) keyValEl.textContent = `${major} / ${minor}`;
-    if (btnApplyMaj) {
-      btnApplyMaj.disabled = false;
-      btnApplyMaj.textContent = translate('tonality.applyKey', { key: `${getNoteNameUpper(snapshot.detected.majorRoot, notation)} M` });
-    }
-    if (btnApplyMin) {
-      btnApplyMin.disabled = false;
-      btnApplyMin.textContent = translate('tonality.applyKey', { key: `${getNoteNameUpper(snapshot.detected.minorRoot, notation)} m` });
-    }
-  } else {
-    lastDetectedKeyInfo = null;
-    if (keyValEl) keyValEl.textContent = '— / —';
-    if (btnApplyMaj) {
-      btnApplyMaj.disabled = true;
-      btnApplyMaj.textContent = translate('tonality.applyMajor');
-    }
-    if (btnApplyMin) {
-      btnApplyMin.disabled = true;
-      btnApplyMin.textContent = translate('tonality.applyMinor');
-    }
+  const tuningBadge = document.getElementById('detected-tuning-badge');
+  if (tuningBadge) {
+    tuningBadge.hidden = Math.abs(tuningOffsetCents) < 10;
+    const cents = `${tuningOffsetCents < 0 ? '−' : '+'}${Math.abs(tuningOffsetCents)}`;
+    tuningBadge.textContent = tuningBadge.hidden ? '' : translate('tonality.autoTuning', { cents });
   }
+
+  const altRow = document.getElementById('detected-alt-row');
+  const altLabel = document.getElementById('detected-alt-label');
+  if (altRow) altRow.hidden = !alternative;
+  if (altLabel) {
+    altLabel.textContent = alternative ? translate('tonality.alternativeKey', { pair: pairLabel(alternative) }) : '';
+  }
+  renderTonalityApplyButtons(alternative, document.getElementById('btn-apply-alt-major'),
+    document.getElementById('btn-apply-alt-minor'), notation);
 }
 
 /**
@@ -1424,21 +1430,21 @@ export function initModalsUI() {
     simulateSingingScaleDemo(st.rootSemitone, st.scaleMode, updateTonalityModalDOM);
   });
 
-  document.getElementById('btn-apply-major')?.addEventListener('click', () => {
-    if (!lastDetectedKeyInfo) return;
-    stopMicrophoneCapture();
-    setState({ rootSemitone: lastDetectedKeyInfo.majorRoot, scaleMode: 'M' });
-    if (modalTonality) modalTonality.hidden = true;
-    playTonicReferencePreview();
-  });
-
-  document.getElementById('btn-apply-minor')?.addEventListener('click', () => {
-    if (!lastDetectedKeyInfo) return;
-    stopMicrophoneCapture();
-    setState({ rootSemitone: lastDetectedKeyInfo.minorRoot, scaleMode: 'm' });
-    if (modalTonality) modalTonality.hidden = true;
-    playTonicReferencePreview();
-  });
+  for (const [button, choice, root, mode] of [
+    [document.getElementById('btn-apply-major'), 'detected', 'majorRoot', 'M'],
+    [document.getElementById('btn-apply-minor'), 'detected', 'minorRoot', 'm'],
+    [document.getElementById('btn-apply-alt-major'), 'alternative', 'majorRoot', 'M'],
+    [document.getElementById('btn-apply-alt-minor'), 'alternative', 'minorRoot', 'm']
+  ]) {
+    button?.addEventListener('click', () => {
+      const pair = lastTonalitySnapshot?.[choice];
+      if (!pair) return;
+      stopMicrophoneCapture();
+      setState({ rootSemitone: pair[root], scaleMode: mode });
+      if (modalTonality) modalTonality.hidden = true;
+      playTonicReferencePreview();
+    });
+  }
 
   const chromKeys = document.querySelectorAll('.chromatic-keyboard [data-pc]');
   chromKeys.forEach((keyEl) => {

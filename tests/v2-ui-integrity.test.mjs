@@ -189,10 +189,10 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   assert.equal(manifest.name, 'ÓRBITA v4 — Sintetizador & Beats');
   assert.equal(manifest.short_name, 'ÓRBITA v4');
   assert.equal(manifest.id, './orbita-v4');
-  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v2';/);
+  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v3';/);
 
   const listeners = new Map();
-  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
+  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
   const deleted = [];
   runInNewContext(serviceWorker, {
     self: { addEventListener: (type, listener) => listeners.set(type, listener), clients: { claim() {} } },
@@ -201,7 +201,21 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   let activation;
   listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['orbita-v4-hw-v1', 'orbita-v4-old']);
+  assert.deepEqual(deleted, ['orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
+});
+
+test('Clave de Sol tiene afinación y segunda opción ocultas de inicio y traducidas', () => {
+  const panel = html.slice(html.indexOf('class="detected-key-panel"'), html.indexOf('class="heatmap-legend"'));
+  assert.match(panel, /id="detected-tuning-badge"[^>]+\bhidden\b/);
+  assert.match(panel, /id="detected-alt-row"[^>]+\bhidden\b/);
+  for (const id of ['btn-apply-alt-major', 'btn-apply-alt-minor']) {
+    assert.ok(panel.includes(`id="${id}"`));
+  }
+  const pair = 'Do M / La m';
+  assert.equal(t('tonality.autoTuning', 'es', { cents: '−30' }), 'Afinación auto: −30 c');
+  assert.equal(t('tonality.autoTuning', 'en', { cents: '−30' }), 'Auto tuning: −30 c');
+  assert.equal(t('tonality.alternativeKey', 'es', { pair }), `2.ª opción: ${pair}`);
+  assert.equal(t('tonality.alternativeKey', 'en', { pair }), `2nd choice: ${pair}`);
 });
 
 test('el looper tiene cuatro botones de 32 px y un selector de audio oculto', async () => {

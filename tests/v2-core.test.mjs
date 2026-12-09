@@ -49,6 +49,10 @@ import { drawCameraFramed, encodeShortVideo, prepareFrontCamera, VIDEO_STYLES } 
 import { SYNTH_PRESETS, getPresetById, spawnSingleNoteVoice, startHumanizedVoiceGroup } from '../js/synth-presets.js';
 import { initKeyboardUI } from '../js/ui-keyboard.js';
 import { renderConfigModalList } from '../js/ui-modals.js';
+import { analyzePitchSamples, detectPitchYIN } from '../js/tonality-engine.js';
+import {
+  clearTonalityBuffer, registerTonalityUIUpdater, simulateSingingScaleDemo, stopChromaticReferenceNote
+} from '../js/tonality-mic.js';
 import {
   exportLooperSnapshot,
   extractTempoFromFilename,
@@ -76,6 +80,90 @@ import {
   renameSession,
   saveCurrentSession
 } from '../js/sessions.js';
+
+function vocalPhrase(root, mode, cents = 0) {
+  const scale = mode === 'M' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10];
+  const phrase = [[0, 9], [2, 6], [1, 4], [3, 5], [4, 10], [5, 4], [6, 3], [4, 6], [0, 14]];
+  let timestamp = 0;
+  return phrase.flatMap(([degree, count]) => {
+    const note = Array.from({ length: count }, (_, frame) => {
+      const sample = {
+        timestamp,
+        midiFloat: 60 + root + scale[degree] + cents / 100 + 0.06 * Math.sin(frame),
+        clarity: 0.95,
+        rms: 0.045 + 0.02 * Math.sin(Math.PI * frame / count)
+      };
+      timestamp += 35;
+      return sample;
+    });
+    timestamp += 30;
+    return note;
+  });
+}
+
+test('el analizador acierta los 72 pares relativos a 0 y ±35 cents', () => {
+  for (const cents of [0, -35, 35]) {
+    for (const mode of ['M', 'm']) {
+      for (let root = 0; root < 12; root++) {
+        const { topPair } = analyzePitchSamples(vocalPhrase(root, mode, cents));
+        const expected = mode === 'M' ? [root, (root + 9) % 12] : [(root + 3) % 12, root];
+        assert.deepEqual([topPair?.majorRoot, topPair?.minorRoot], expected, `${mode} ${root}, ${cents} c`);
+      }
+    }
+  }
+});
+
+test('el analizador estima la desafinación global de −35 cents', () => {
+  const { tuningOffsetCents } = analyzePitchSamples(vocalPhrase(0, 'm', -35));
+  assert.ok(tuningOffsetCents >= -40 && tuningOffsetCents <= -25, `${tuningOffsetCents} c`);
+});
+
+test('el mapa de uso conserva la nota dominante y descarta un pico de octava y el ruido débil', () => {
+  const passage = (midiFloat, count, start, rms = 0.08) => Array.from({ length: count }, (_, i) => ({
+    timestamp: start + i * 35, midiFloat, clarity: 0.95, rms
+  }));
+  const samples = [...passage(60, 28, 0), ...passage(66, 3, 1050), ...passage(62, 12, 1250, 0.01)];
+  const clean = analyzePitchSamples(samples);
+  samples.splice(14, 0, { timestamp: 14 * 35 - 1, midiFloat: 72, clarity: 1, rms: 0.12 });
+  const result = analyzePitchSamples(samples);
+  assert.deepEqual(result, clean);
+  assert.equal(result.voicedFrames, 31);
+  assert.equal(result.heatLevels[0], 4);
+  assert.equal(result.normPercentages[0], 100);
+  assert.equal(result.heatLevels[6], 1);
+  assert.equal(result.heatLevels[2], 0);
+});
+
+test('YIN usa el tramo reciente y el rango vocal de 65 a 850 Hz', () => {
+  for (const sampleRate of [44100, 48000]) {
+    const wave = (freq, amplitude = 0.1) => Float32Array.from({ length: 4096 }, (_, i) =>
+      amplitude * Math.sin(2 * Math.PI * freq * i / sampleRate));
+    for (const freq of [65, 110, 440, 850]) {
+      const result = detectPitchYIN(wave(freq), sampleRate);
+      assert.ok(result && Math.abs(result.freq - freq) < 1, `${freq} Hz a ${sampleRate} Hz`);
+      assert.ok(result.clarity >= 0.95);
+      assert.ok(result.rms > 0.06 && result.rms < 0.08);
+    }
+    const changing = wave(220);
+    changing.set(wave(330).subarray(1600), 1600);
+    assert.ok(Math.abs(detectPitchYIN(changing, sampleRate).freq - 330) < 1);
+    assert.equal(detectPitchYIN(wave(220, 0.005), sampleRate), null);
+    assert.equal(detectPitchYIN(wave(60), sampleRate), null);
+    assert.equal(detectPitchYIN(wave(1000), sampleRate), null);
+  }
+});
+
+test('el analizador devuelve un mapa vacío mientras faltan frames', () => {
+  assert.deepEqual(analyzePitchSamples(vocalPhrase(0, 'M').slice(0, 3)), {
+    heatLevels: Array(12).fill(0),
+    normPercentages: Array(12).fill(0),
+    tuningOffsetCents: 0,
+    topPair: null,
+    secondPair: null,
+    margin: 0,
+    voicedFrames: 0
+  });
+});
 
 function memoryStorage() {
   const values = new Map();
@@ -1319,6 +1407,24 @@ test('el reloj coordina progresión, acompañamiento, teclado, Dado y looper', a
     assert.equal(getDebugTelemetry().countInActive, false);
     assert.equal(getDebugTelemetry().running, false);
     assert.ok(countIn.every(node => node.stopTimes.at(-1) === audio.currentTime));
+
+    await context.test('DEMO VOZ publica una frase sostenida y estima su par relativo', demo => {
+      demo.mock.method(globalThis, 'setTimeout', () => 0);
+      demo.after(() => {
+        stopChromaticReferenceNote();
+        registerTonalityUIUpdater(null);
+        clearTonalityBuffer();
+      });
+      for (const [root, mode, major, minor] of [[0, 'M', 0, 9], [2, 'm', 5, 2]]) {
+        clearTonalityBuffer();
+        let snapshot;
+        simulateSingingScaleDemo(root, mode, update => { snapshot = update; });
+        assert.deepEqual([snapshot.detected.majorRoot, snapshot.detected.minorRoot], [major, minor]);
+        assert.equal(snapshot.heatLevels[root], 4);
+        assert.equal(snapshot.tuningOffsetCents, 0);
+        assert.ok(snapshot.elapsedWindowSec > 2);
+      }
+    });
 
     await context.test('el teclado manual afina el bajo, restaura el grado anterior y libera la raíz', () => {
       setState({ accompaniment: 0, playMode: 'chord', octaveOffset: 1 });
