@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141518" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ÓRBITA v4 — Sintetizador & Beats</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/modals.css" />
+</head>
+<body>
+  <!-- Definición de Iconos SVG Hardware (100% Iconográfico en el panel principal) -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
+    <defs>
+      <symbol id="icon-wrench" viewBox="0 0 24 24">
+        <path d="M14.7 3.4a6 6 0 0 0-4.5 8.1l-7 7a2.1 2.1 0 0 0 3 3l7-7a6 6 0 0 0 8.1-4.5l-3.9 1-2.7-2.7z"></path>
+      </symbol>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"></path>
+      </symbol>
+      <symbol id="icon-dice" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+        <g fill="currentColor" stroke="none">
+          <circle cx="8" cy="8" r="1.35"></circle>
+          <circle cx="16" cy="8" r="1.35"></circle>
+          <circle cx="12" cy="12" r="1.35"></circle>
+          <circle cx="8" cy="16" r="1.35"></circle>
+          <circle cx="16" cy="16" r="1.35"></circle>
+        </g>
+      </symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24">
+        <rect x="2" y="6" width="13" height="12" rx="2"></rect>
+        <path d="m15 10 6-3v10l-6-3"></path>
+      </symbol>
+      <symbol id="icon-help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 4m0 3h.01"></path>
+      </symbol>
+      <symbol id="icon-sparkles" viewBox="0 0 24 24">
+        <path d="m10 4 2.3 5.7L18 12l-5.7 2.3L10 20l-2.3-5.7L2 12l5.7-2.3zM19 2v6m-3-3h6m-3 12v4m-2-2h4"></path>
+      </symbol>
+      <!-- Engranaje (Configuración 50->9) -->
+      <symbol id="icon-gear" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </symbol>
+
+      <!-- Clave de Sol (Detector de Tonalidad por Micrófono) -->
+      <symbol id="icon-clef" viewBox="0 0 24 24">
+        <path d="M13 3c-2.5 0-4 2-4 4.2 0 3.2 5.5 4.8 5.5 8.8 0 2.2-1.8 3.8-4 3.8-2.4 0-4.2-1.7-4.2-4 0-1.9 1.4-3.3 3.2-3.3 1.5 0 2.5 1.1 2.5 2.4 0 1.1-.8 1.9-1.8 1.9"></path>
+        <path d="M12.5 2v19.5c0 1.1-.7 1.8-1.7 1.8-.8 0-1.4-.5-1.4-1.2"></path>
+      </symbol>
+
+      <!-- Eje Y: Filtro (paso bajo resonante) -->
+      <symbol id="icon-yaxis-filter" viewBox="0 0 24 24">
+        <path d="M3 7h8c3 0 4.5 2 6 5l4 8"></path>
+        <circle cx="13" cy="8" r="2"></circle>
+      </symbol>
+
+      <!-- Eje Y: Volumen (dinámica / swell) -->
+      <symbol id="icon-yaxis-volume" viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path d="M19 5a10 10 0 0 1 0 14"></path>
+      </symbol>
+
+      <!-- Eje Y: Distorsión (drive / saturación) -->
+      <symbol id="icon-yaxis-drive" viewBox="0 0 24 24">
+        <path d="M2 16h4l3-8h6l3 8h4"></path>
+        <path d="M6 12h12"></path>
+      </symbol>
+
+      <!-- Key-Strike (⚡) -->
+      <symbol id="icon-bolt" viewBox="0 0 24 24">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+      </symbol>
+
+      <!-- Modo Melodía (1 nota corchea) -->
+      <symbol id="icon-mode-melody" viewBox="0 0 24 24">
+        <path d="M9 18V5l10-2v5"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+      </symbol>
+
+      <!-- Modo Acordes (3 notas apiladas) -->
+      <symbol id="icon-mode-chord" viewBox="0 0 24 24">
+        <circle cx="8" cy="18" r="2.3"></circle>
+        <circle cx="8" cy="12.5" r="2.3"></circle>
+        <circle cx="8" cy="7" r="2.3"></circle>
+        <path d="M10.3 18V4l8-1.5v4"></path>
+      </symbol>
+
+      <!-- Humanizador (pulso orgánico / rasgueo) -->
+      <symbol id="icon-humanize" viewBox="0 0 24 24">
+        <path d="M3 12h4l2.5-6 4 12 2.5-6H21"></path>
+      </symbol>
+
+      <!-- Reverb (ondas espaciales) -->
+      <symbol id="icon-reverb" viewBox="0 0 24 24">
+        <path d="M12 4v16"></path>
+        <path d="M8 7v10"></path>
+        <path d="M16 7v10"></path>
+        <path d="M4 10v4"></path>
+        <path d="M20 10v4"></path>
+      </symbol>
+
+      <!-- Acompañamiento Automático (escalones de arpegio) -->
+      <symbol id="icon-arp" viewBox="0 0 24 24">
+        <path d="M3 17h4v-5h4V7h4v5h4"></path>
+      </symbol>
+      <symbol id="icon-prog" viewBox="0 0 24 24">
+        <path d="M4 14h4v-4h4V6h7m-3-3 3 3-3 3m4 4v3a3 3 0 0 1-3 3H5m3-3-3 3 3 3"></path>
+      </symbol>
+
+      <!-- Octava (teclado mini) -->
+      <symbol id="icon-octave" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+        <line x1="9" y1="5" x2="9" y2="19"></line>
+        <line x1="15" y1="5" x2="15" y2="19"></line>
+        <line x1="7" y1="5" x2="7" y2="12"></line>
+        <line x1="13" y1="5" x2="13" y2="12"></line>
+      </symbol>
+
+      <!-- Sonido / Timbre -->
+      <symbol id="icon-sound" viewBox="0 0 24 24">
+        <path d="M9 18V5l12-2v13"></path>
+        <circle cx="6" cy="18" r="3"></circle>
+        <circle cx="18" cy="16" r="3"></circle>
+      </symbol>
+
+      <!-- Metrónomo -->
+      <symbol id="icon-metronome" viewBox="0 0 24 24">
+        <polygon points="6 20 10 4 14 4 18 20 6 20"></polygon>
+        <line x1="12" y1="16" x2="19" y2="7"></line>
+      </symbol>
+
+      <!-- Batería -->
+      <symbol id="icon-drum" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="9" rx="8" ry="3.5"></ellipse>
+        <path d="M4 9v7c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5V9"></path>
+        <line x1="6" y1="3" x2="11" y2="8"></line>
+        <line x1="18" y1="3" x2="13" y2="8"></line>
+      </symbol>
+
+      <!-- Play / Stop / Rec / Trash -->
+      <symbol id="icon-play" viewBox="0 0 24 24">
+        <polygon points="7 5 19 12 7 19 7 5" fill="currentColor"></polygon>
+      </symbol>
+      <symbol id="icon-stop" viewBox="0 0 24 24">
+        <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"></rect>
+      </symbol>
+      <symbol id="icon-rec" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="6" fill="#ef4444"></circle>
+      </symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+      </symbol>
+
+      <!-- Micrófono -->
+      <symbol id="icon-mic" viewBox="0 0 24 24">
+        <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+        <path d="M5 10a7 7 0 0 0 14 0"></path>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+        <line x1="8" y1="21" x2="16" y2="21"></line>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- CHASIS PRINCIPAL ÓRBITA (#141518, 100dvh, cero recortes) -->
+  <div id="orbita-chassis">
+    <!-- BARRA SUPERIOR (HEADER) -->
+    <header class="hw-header">
+      <div class="brand-group">
+        <span class="power-led"></span>
+        <span class="brand-title">ÓRBITA</span>
+      </div>
+
+      <div class="header-actions">
+        <!-- Grabador de Maqueta (Voz Micrófono + Música ÓRBITA) -->
+        <button type="button" id="btn-demo-rec" class="hdr-btn hdr-btn-rec" aria-label="Grabar maqueta (voz y música)" title="Grabar maqueta (música + micrófono)">
+          <span class="led-dot" id="demo-rec-led"></span>
+          <svg viewBox="0 0 24 24"><use href="#icon-mic"></use></svg>
+          <span id="demo-rec-timer" class="demo-rec-timer" hidden>0:00</span>
+        </button>
+
+        <button type="button" id="btn-beat-dice" class="hdr-btn" aria-label="Dado Mágico" title="Dado Mágico" data-i18n-aria="header.dice" data-i18n-title="header.dice">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-dice"></use></svg>
+        </button>
+
+        <button type="button" id="btn-open-sessions" class="hdr-btn" aria-label="Canciones">
+          <svg viewBox="0 0 24 24"><use href="#icon-folder"></use></svg>
+        </button>
+
+        <button type="button" id="btn-open-tonality" class="hdr-btn" aria-label="Detector de tonalidad Clave de Sol">
+          <svg viewBox="0 0 24 24"><use href="#icon-clef"></use></svg>
+        </button>
+
+        <button type="button" id="btn-open-config" class="hdr-btn" aria-label="Configuración 50 a 9">
+          <svg viewBox="0 0 24 24"><use href="#icon-gear"></use></svg>
+        </button>
+
+        <button type="button" id="btn-open-help" class="hdr-btn" aria-label="Ayuda" title="Ayuda" aria-haspopup="dialog" data-i18n-aria="header.help" data-i18n-title="header.help">
+          <svg viewBox="0 0 24 24"><use href="#icon-help"></use></svg>
+        </button>
+
+        <!-- Selector de Eje Y (Filtro / Volumen / Distorsión) -->
+        <button type="button" id="btn-yaxis" class="hdr-btn is-on-cyan" data-mode="filter" aria-label="Modo de expresión eje Y">
+          <svg viewBox="0 0 24 24"><use href="#icon-yaxis-filter"></use></svg>
+        </button>
+
+        <!-- Interruptor Key-Strike (⚡) -->
+        <button type="button" id="btn-keystrike" class="hdr-btn is-on-amber" aria-label="Key-Strike vs Pure Gate">
+          <span class="led-dot on-amber"></span>
+          <svg viewBox="0 0 24 24"><use href="#icon-bolt"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CUERPO: PANEL DE CONTROL + SUPERFICIE DE 7 TECLAS EN ZIG-ZAG -->
+    <main class="hw-main">
+      <aside id="camera-live-pip" aria-label="Vista en directo de la cámara" data-i18n-aria="studio.video.cameraLive" hidden>
+        <video id="camera-live-video" autoplay muted playsinline></video>
+        <span class="camera-live-rec"><span class="led-dot on-ruby" aria-hidden="true"></span>REC</span>
+        <button type="button" id="btn-minimize-camera" class="hw-btn" aria-label="Minimizar cámara" data-i18n-aria="studio.video.cameraMinimize" data-i18n-title="studio.video.cameraMinimize">✕</button>
+      </aside>
+      <!-- PANEL DE CONTROL (Izquierda en horizontal / Arriba en vertical) -->
+      <section class="control-deck" id="control-deck" aria-label="Panel de control" data-i18n-aria="deck.panel">
+        <!-- FILA SUPERIOR DE MÓDULOS: Bloque Izquierdo (4 controles) + Tonalidad (2x2) -->
+        <div class="deck-grid-top">
+          <!-- Bloque Izquierdo: 1. Modo, 2. Humanizador, 3. Reverb, 4. Acompañamiento 0-9 -->
+          <div class="hw-module module-left-stack">
+            <!-- 1. Modo Melodía / Acordes -->
+            <button type="button" id="btn-play-mode" class="hw-btn stack-btn" aria-label="Modo Melodía o Acordes" data-i18n-aria="deck.playMode">
+              <span class="led-dot on-amber"></span>
+              <svg viewBox="0 0 24 24"><use href="#icon-mode-chord"></use></svg>
+            </button>
+
+            <!-- 2. Humanizador (0 a 3 LEDs cian) -->
+            <button type="button" id="btn-humanize" class="hw-btn stack-btn" aria-label="Humanizador 0 a 3" data-i18n-aria="deck.humanize">
+              <svg viewBox="0 0 24 24"><use href="#icon-humanize"></use></svg>
+              <span class="led-strip-3">
+                <span class="led-dot" id="hum-led-1"></span>
+                <span class="led-dot" id="hum-led-2"></span>
+                <span class="led-dot" id="hum-led-3"></span>
+              </span>
+            </button>
+
+            <!-- 3. Reverb (0 a 3 LEDs violeta, 0 por defecto) -->
+            <button type="button" id="btn-reverb" class="hw-btn stack-btn" aria-label="Reverb 0 a 3" data-i18n-aria="deck.reverb">
+              <svg viewBox="0 0 24 24"><use href="#icon-reverb"></use></svg>
+              <span class="led-strip-3">
+                <span class="led-dot" id="rev-led-1"></span>
+                <span class="led-dot" id="rev-led-2"></span>
+                <span class="led-dot" id="rev-led-3"></span>
+              </span>
+            </button>
+
+            <!-- 4. Acompañamiento Automático (0 a 9 con ◀ y ▶) -->
+            <div class="accomp-row">
+              <button type="button" id="btn-accomp-prev" class="hw-btn arrow-btn" aria-label="Acompañamiento anterior" data-i18n-aria="deck.accompPrevious">◀</button>
+              <div id="accomp-screen" class="accomp-screen" role="button" tabindex="0" aria-label="Patrón de acompañamiento" data-i18n-aria="deck.accompPattern">
+                <svg viewBox="0 0 24 24"><use href="#icon-arp"></use></svg>
+                <span id="accomp-val">0</span>
+              </div>
+              <button type="button" id="btn-accomp-next" class="hw-btn arrow-btn" aria-label="Acompañamiento siguiente" data-i18n-aria="deck.accompNext">▶</button>
+            </div>
+          </div>
+
+          <!-- Bloque de Tonalidad (Cuadrícula 2×2: Tónica, ▲, M/m, ▼) -->
+          <div class="hw-module module-tonality">
+            <div id="tonic-display" class="tonic-display">DO</div>
+            <button type="button" id="btn-tonic-up" class="hw-btn arrow-btn" aria-label="Subir semitono" data-i18n-aria="deck.tonicUp">▲</button>
+            <button type="button" id="btn-scale-mode" class="hw-btn mode-toggle-btn is-major" aria-label="Cambiar modo de escala">M</button>
+            <button type="button" id="btn-tonic-down" class="hw-btn arrow-btn" aria-label="Bajar semitono" data-i18n-aria="deck.tonicDown">▼</button>
+          </div>
+        </div>
+
+        <!-- FILA INTERMEDIA DE MÓDULOS: (Octava + Sonido) y (Tempo/Metrónomo + Batería) -->
+        <div class="deck-grid-mid">
+          <!-- Bloque Combinado Octava + Sonido -->
+          <div class="hw-module module-dual-columns">
+            <!-- Columna Octava (-2..+2) -->
+            <div class="dual-col">
+              <div class="mini-screen screen-octave">
+                <svg viewBox="0 0 24 24"><use href="#icon-octave"></use></svg>
+                <span id="octave-val">0</span>
+              </div>
+              <div class="col-arrows-2">
+                <button type="button" id="btn-oct-up" class="hw-btn arrow-btn" aria-label="Subir octava" data-i18n-aria="deck.octaveUp">▲</button>
+                <button type="button" id="btn-oct-down" class="hw-btn arrow-btn" aria-label="Bajar octava" data-i18n-aria="deck.octaveDown">▼</button>
+              </div>
+            </div>
+
+            <!-- Columna Sonido (1..9) -->
+            <div class="dual-col">
+              <div class="mini-screen screen-sound">
+                <svg viewBox="0 0 24 24"><use href="#icon-sound"></use></svg>
+                <span id="sound-val">1</span>
+              </div>
+              <div class="col-arrows-2">
+                <button type="button" id="btn-sound-up" class="hw-btn arrow-btn" aria-label="Siguiente sonido" data-i18n-aria="deck.soundNext">▲</button>
+                <button type="button" id="btn-sound-down" class="hw-btn arrow-btn" aria-label="Anterior sonido" data-i18n-aria="deck.soundPrevious">▼</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bloque Combinado Tempo/Metrónomo + Batería 4/4 -->
+          <div class="hw-module module-dual-columns">
+            <!-- Columna Tempo / BPM + Metrónomo (Tap Tempo + Toggle) -->
+            <div class="dual-col">
+              <div id="tempo-screen" class="mini-screen screen-tempo" title="Toques seguidos = Tap Tempo" data-i18n-title="deck.tapTempo">
+                <span class="led-dot" id="metro-led"></span>
+                <span id="bpm-val">92</span>
+              </div>
+              <div class="col-arrows-3">
+                <button type="button" id="btn-metro-toggle" class="hw-btn metro-tap-btn" aria-label="Metrónomo y Tap Tempo" data-i18n-aria="deck.metronome">
+                  <svg viewBox="0 0 24 24" style="width:12px;height:12px;"><use href="#icon-metronome"></use></svg>
+                </button>
+                <button type="button" id="btn-bpm-up" class="hw-btn arrow-btn" aria-label="Subir BPM" data-i18n-aria="deck.bpmUp">▲</button>
+                <button type="button" id="btn-bpm-down" class="hw-btn arrow-btn" aria-label="Bajar BPM" data-i18n-aria="deck.bpmDown">▼</button>
+              </div>
+            </div>
+
+            <!-- Columna Batería 4/4 (1..9) -->
+            <div class="dual-col">
+              <div class="mini-screen screen-drum">
+                <svg viewBox="0 0 24 24"><use href="#icon-drum"></use></svg>
+                <span id="drum-val">1</span>
+              </div>
+              <div class="col-arrows-3">
+                <button type="button" id="btn-drum-toggle" class="hw-btn drum-play-btn" aria-label="Play o Stop Batería" data-i18n-aria="deck.drumToggle">
+                  <svg viewBox="0 0 24 24" style="width:12px;height:12px;"><use href="#icon-play"></use></svg>
+                </button>
+                <button type="button" id="btn-drum-up" class="hw-btn arrow-btn" aria-label="Siguiente batería" data-i18n-aria="deck.drumNext">▲</button>
+                <button type="button" id="btn-drum-down" class="hw-btn arrow-btn" aria-label="Anterior batería" data-i18n-aria="deck.drumPrevious">▼</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BARRA DE ESTADO OLED (Sonido · Acompañamiento · Batería · Progresión) -->
+        <div class="hw-status-strip" aria-live="polite">
+          <button type="button" class="status-pill is-sound" id="status-pill-sound" title="Sonido activo (pulsa para configurar)" data-i18n-title="deck.soundStatus">
+            <svg viewBox="0 0 24 24"><use href="#icon-sound"></use></svg>
+            <span class="status-pill-text" id="status-sound-name">Bruma</span>
+          </button>
+          <button type="button" class="status-pill is-accomp" id="status-pill-accomp" title="Acompañamiento activo (pulsa para configurar)" data-i18n-title="deck.accompStatus">
+            <svg viewBox="0 0 24 24"><use href="#icon-arp"></use></svg>
+            <span class="status-pill-text" id="status-accomp-name">Manual</span>
+          </button>
+          <button type="button" class="status-pill is-drum" id="status-pill-drum" title="Batería activa (pulsa para configurar)" data-i18n-title="deck.drumStatus">
+            <svg viewBox="0 0 24 24"><use href="#icon-drum"></use></svg>
+            <span class="status-pill-text" id="status-drum-name">Lo-Fi</span>
+          </button>
+          <button type="button" class="status-pill is-prog is-off" id="status-pill-prog" aria-label="Elegir progresión" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-prog"></use></svg>
+            <span class="status-pill-text" id="status-prog-name">—</span>
+          </button>
+        </div>
+
+        <!-- BARRA DE LOOPER (4 LEDs de pulso + barra de progreso + REC / PLAY / CARGAR / BORRAR) -->
+        <div class="module-looper">
+          <div class="looper-status-bar">
+            <div class="beat-leds">
+              <span class="led-dot" id="beat-led-0"></span>
+              <span class="led-dot" id="beat-led-1"></span>
+              <span class="led-dot" id="beat-led-2"></span>
+              <span class="led-dot" id="beat-led-3"></span>
+            </div>
+            <div class="loop-progress-track">
+              <div class="loop-progress-fill" id="loop-progress-fill"></div>
+            </div>
+            <span class="loop-bars-badge" id="loop-bars-badge">0B</span>
+          </div>
+
+          <div class="looper-controls">
+            <button type="button" id="btn-looper-rec" class="hw-btn looper-btn" aria-label="Grabar bucle" data-i18n-aria="deck.loopRecord">
+              <span class="led-dot" id="looper-rec-led"></span>
+              <svg viewBox="0 0 24 24"><use href="#icon-rec"></use></svg>
+            </button>
+            <button type="button" id="btn-looper-play" class="hw-btn looper-btn" aria-label="Reproducir o parar looper" data-i18n-aria="deck.loopPlay">
+              <span class="led-dot" id="looper-play-led"></span>
+              <svg viewBox="0 0 24 24"><use href="#icon-play"></use></svg>
+            </button>
+            <button type="button" id="btn-looper-load" class="hw-btn looper-btn" aria-label="Cargar pista de audio" data-i18n-aria="deck.loopLoad" title="Cargar pista de audio">
+              <span class="led-dot" id="looper-load-led" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-folder"></use></svg>
+            </button>
+            <button type="button" id="btn-looper-clear" class="hw-btn looper-btn" aria-label="Borrar bucle y pista" data-i18n-aria="deck.loopClear">
+              <svg viewBox="0 0 24 24"><use href="#icon-trash"></use></svg>
+            </button>
+          </div>
+          <input type="file" id="looper-audio-file-input" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden />
+        </div>
+      </section>
+
+      <!-- SUPERFICIE DE 7 TECLAS EN ZIG-ZAG (3 arriba: II, IV, VI / 4 abajo: I, III, V, VII) -->
+      <section class="keyboard-bay keyboard-zone" id="keyboard-surface" aria-label="Teclado diatónico de 7 teclas" data-i18n-aria="deck.keyboard">
+        <!-- Fila Superior (3 teclas: II=Re/S, IV=Fa/D, VI=La/F) -->
+        <div class="key-row key-row-top">
+          <div id="progression-widget" class="progression-widget prog-widget" role="group" aria-label="Progresiones populares" data-i18n-aria="progressions.title">
+            <button type="button" id="btn-prog-up" class="hw-btn" aria-label="Progresión siguiente" data-i18n-aria="progressions.next">▲</button>
+            <output id="prog-num" class="prog-num is-off">0</output>
+            <button type="button" id="btn-prog-down" class="hw-btn" aria-label="Progresión anterior" data-i18n-aria="progressions.previous">▼</button>
+            <button type="button" id="btn-prog-play" class="hw-btn" aria-label="Reproducir progresión" aria-pressed="false">
+              <span id="prog-play-led" class="led-dot" aria-hidden="true"></span>
+              <span id="prog-play-symbol" aria-hidden="true">▶</span>
+            </button>
+          </div>
+          <div id="prog-info-badge" class="prog-info-badge" hidden></div>
+          <div class="key-pad" data-degree="1" role="button" tabindex="0">
+            <span class="key-roman">II</span>
+            <span class="key-shortcut">S</span>
+            <span class="key-note">RE</span>
+            <span class="key-chord">Rem</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+
+          <div class="key-pad" data-degree="3" role="button" tabindex="0">
+            <span class="key-roman">IV</span>
+            <span class="key-shortcut">D</span>
+            <span class="key-note">FA</span>
+            <span class="key-chord">Fa</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+
+          <div class="key-pad" data-degree="5" role="button" tabindex="0">
+            <span class="key-roman">VI</span>
+            <span class="key-shortcut">F</span>
+            <span class="key-note">LA</span>
+            <span class="key-chord">Lam</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+        </div>
+
+        <!-- Fila Inferior (4 teclas: I=Do/Z, III=Mi/X, V=Sol/C, VII=Si/V) -->
+        <div class="key-row key-row-bottom">
+          <div class="key-pad" data-degree="0" role="button" tabindex="0">
+            <span class="key-roman">I</span>
+            <span class="key-shortcut">Z</span>
+            <span class="key-note">DO</span>
+            <span class="key-chord">Do</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+
+          <div class="key-pad" data-degree="2" role="button" tabindex="0">
+            <span class="key-roman">III</span>
+            <span class="key-shortcut">X</span>
+            <span class="key-note">MI</span>
+            <span class="key-chord">Mim</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+
+          <div class="key-pad" data-degree="4" role="button" tabindex="0">
+            <span class="key-roman">V</span>
+            <span class="key-shortcut">C</span>
+            <span class="key-note">SOL</span>
+            <span class="key-chord">Sol</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+
+          <div class="key-pad" data-degree="6" role="button" tabindex="0">
+            <span class="key-roman">VII</span>
+            <span class="key-shortcut">V</span>
+            <span class="key-note">SI</span>
+            <span class="key-chord">Sim</span>
+            <div class="key-expr-track"><div class="key-expr-fill"></div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =======================================================
+         SERVICIO 1: MODAL DE CONFIGURACIÓN (BANCO 50 → 9)
+         ======================================================= -->
+    <div id="modal-config" class="hw-modal-backdrop" hidden>
+      <div class="hw-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-config-title">
+        <div class="modal-header">
+          <div class="modal-title" id="modal-config-title">
+            <svg viewBox="0 0 24 24"><use href="#icon-gear"></use></svg>
+            <span>BANCO 50 → 9</span>
+          </div>
+          <button type="button" id="btn-close-config" class="modal-close-btn" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="config-tabs">
+          <button type="button" id="tab-btn-sounds" class="config-tab-btn is-active">
+            <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><use href="#icon-sound"></use></svg>
+            <span>SONIDOS (50)</span>
+          </button>
+          <button type="button" id="tab-btn-accomp" class="config-tab-btn">
+            <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><use href="#icon-arp"></use></svg>
+            <span>ACOMP. (50)</span>
+          </button>
+          <button type="button" id="tab-btn-drums" class="config-tab-btn">
+            <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;"><use href="#icon-drum"></use></svg>
+            <span>BATERÍAS (50)</span>
+          </button>
+          <button type="button" id="tab-btn-settings" class="config-tab-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-gear"></use></svg>
+            <span>CONFIG</span>
+          </button>
+        </div>
+
+        <div id="config-toolbar" class="config-toolbar">
+          <span id="config-slots-hint">Elige hasta 9 favoritos (numerados 1–9 por orden)</span>
+          <span id="config-slots-count" class="config-slots-pill">9 / 9</span>
+        </div>
+
+        <div id="config-list-container" class="config-list-container"></div>
+        <div id="config-settings" class="config-list-container" hidden>
+          <section class="settings-block">
+            <div class="settings-heading settings-heading-custom">
+              <h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-wrench"></use></svg><span data-i18n="custom.title">Teclado Custom</span></h2>
+              <span id="custom-mode-status" class="settings-pill"></span>
+              <button type="button" id="btn-activate-custom-mode" class="hw-btn settings-btn" data-i18n="custom.useScale">Usar escala Custom</button>
+            </div>
+            <p data-i18n="custom.instructions">Ajusta el intervalo con ▲ y ▼, alterna entre Mayor (M), menor (m) y séptima (7), y escucha el acorde con ▶.</p>
+            <div id="custom-scale-presets" class="custom-scale-presets" role="group" data-i18n-aria="custom.presets"></div>
+            <div id="custom-scale-editor" class="custom-scale-editor" role="group" data-i18n-aria="custom.title">
+              <div class="custom-key-row" data-degrees="1 3 5"></div>
+              <div class="custom-key-row" data-degrees="0 2 4 6"></div>
+            </div>
+          </section>
+          <section class="settings-block">
+            <div class="settings-heading"><h2><span data-i18n="config.languageNotation">Idioma y notación musical</span></h2></div>
+            <div class="settings-option-row">
+              <span id="config-language-label" data-i18n="config.language">Idioma</span>
+              <div class="settings-options" role="group" aria-labelledby="config-language-label">
+                <button type="button" class="hw-btn settings-btn" data-lang="auto" data-i18n="config.language.auto">Auto</button>
+                <button type="button" class="hw-btn settings-btn" data-lang="es" lang="es" data-i18n="config.language.es">Español</button>
+                <button type="button" class="hw-btn settings-btn" data-lang="en" lang="en" data-i18n="config.language.en">English</button>
+              </div>
+            </div>
+            <div class="settings-option-row">
+              <span id="config-notation-label" data-i18n="config.notation">Notación musical</span>
+              <div class="settings-options" role="group" aria-labelledby="config-notation-label">
+                <button type="button" class="hw-btn settings-btn" data-notation="solfege" data-i18n="config.notation.solfege">DO RE MI</button>
+                <button type="button" class="hw-btn settings-btn" data-notation="letter" data-i18n="config.notation.letter">C D E</button>
+              </div>
+            </div>
+          </section>
+          <section class="settings-block">
+            <div class="settings-heading"><h2><span data-i18n="config.beatEngine">Motor de beats y rendimiento</span></h2></div>
+            <div class="settings-option-row">
+              <span id="config-performance-label" data-i18n="config.performance">Rendimiento de audio</span>
+              <div class="settings-options" role="group" aria-labelledby="config-performance-label">
+                <button type="button" class="hw-btn settings-btn" data-performance="eco" data-i18n="config.performance.eco">Eco</button>
+                <button type="button" class="hw-btn settings-btn" data-performance="normal" data-i18n="config.performance.normal">Normal</button>
+                <button type="button" class="hw-btn settings-btn" data-performance="studio" data-i18n="config.performance.studio">Estudio</button>
+              </div>
+            </div>
+            <div class="settings-option-row">
+              <span id="config-prog-octave-label" data-i18n="config.progressionOctave">Octava de progresión</span>
+              <div class="settings-options" role="group" aria-labelledby="config-prog-octave-label">
+                <button type="button" class="hw-btn settings-btn" data-prog-octave="-1">−1</button>
+                <button type="button" class="hw-btn settings-btn" data-prog-octave="0">0</button>
+                <button type="button" class="hw-btn settings-btn" data-prog-octave="1">+1</button>
+              </div>
+            </div>
+            <div class="settings-option-row">
+              <span id="config-auto-harmonizer-label" data-i18n="config.autoHarmonizer">Armonizador automático</span>
+              <div class="settings-options" role="group" aria-labelledby="config-auto-harmonizer-label">
+                <button type="button" class="hw-btn settings-btn" data-auto-harmonizer="true" aria-pressed="true">ON</button>
+                <button type="button" class="hw-btn settings-btn" data-auto-harmonizer="false" aria-pressed="false">OFF</button>
+              </div>
+            </div>
+            <div class="settings-option-row">
+              <span id="config-sidechain-label" data-i18n="config.sidechain">Sidechain (bombeo al bombo)</span>
+              <div class="settings-options" role="group" aria-labelledby="config-sidechain-label">
+                <button type="button" class="hw-btn settings-btn" data-sidechain="0">0</button>
+                <button type="button" class="hw-btn settings-btn" data-sidechain="1">1</button>
+                <button type="button" class="hw-btn settings-btn" data-sidechain="2">2</button>
+                <button type="button" class="hw-btn settings-btn" data-sidechain="3">3</button>
+              </div>
+            </div>
+            <div class="settings-option-row">
+              <span id="config-fill-label" data-i18n="config.fill">Fill cada 4 compases</span>
+              <div class="settings-options" role="group" aria-labelledby="config-fill-label">
+                <button type="button" class="hw-btn settings-btn" data-fill="0">0</button>
+                <button type="button" class="hw-btn settings-btn" data-fill="1">1</button>
+                <button type="button" class="hw-btn settings-btn" data-fill="2">2</button>
+                <button type="button" class="hw-btn settings-btn" data-fill="3">3</button>
+              </div>
+            </div>
+          </section>
+          <section class="settings-block">
+            <div class="settings-heading"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-mic"></use></svg><span data-i18n="config.studio">Estudio de Maqueta</span></h2></div>
+            <div class="settings-option-row">
+              <span id="config-mic-label" data-i18n="config.mic">Micrófono</span>
+              <div class="settings-options" role="group" aria-labelledby="config-mic-label">
+                <button type="button" class="hw-btn settings-btn" data-mic-source="auto" data-i18n="config.mic.auto">Auto</button>
+                <button type="button" class="hw-btn settings-btn" data-mic-source="internal" data-i18n="config.mic.internal">Interno</button>
+                <button type="button" class="hw-btn settings-btn" data-mic-source="external" data-i18n="config.mic.external">Externo</button>
+              </div>
+            </div>
+            <div class="settings-option-row">
+              <button type="button" id="btn-test-mic" class="hw-btn settings-btn" data-i18n="config.mic.test">Probar micrófono</button>
+              <meter id="config-mic-level" min="0" max="100" value="0" data-i18n-aria="config.mic.level" hidden></meter>
+            </div>
+            <p id="config-mic-status" class="config-device-status" role="status" hidden></p>
+            <button type="button" id="btn-config-camera" class="hw-btn settings-btn settings-device-btn" aria-pressed="false" aria-describedby="config-camera-description">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"></use></svg>
+              <span data-i18n="config.camera">Cámara frontal</span>
+              <span id="config-camera-status">OFF</span><span id="config-camera-led" class="led-dot" aria-hidden="true"></span>
+            </button>
+            <p id="config-camera-description" data-i18n="config.cameraDescription">Graba con la cámara frontal al capturar una maqueta para incluirte en el vídeo corto 9:16.</p>
+            <label class="config-backing-row">
+              <span data-i18n="config.cameraZoom">Encuadre de cámara</span>
+              <input type="range" id="config-camera-zoom" min="55" max="150" value="78" />
+              <span id="config-camera-zoom-val" class="slider-val">78%</span>
+            </label>
+            <button type="button" id="btn-test-camera" class="hw-btn settings-btn settings-device-btn" aria-controls="config-camera-preview-wrap" aria-expanded="false">Probar cámara</button>
+            <p id="config-camera-test-status" class="config-device-status" role="status" hidden></p>
+            <div id="config-camera-preview-wrap" hidden>
+              <canvas id="config-camera-preview-canvas" width="180" height="320" role="img" data-i18n-aria="config.camera.preview"></canvas>
+            </div>
+            <label class="config-backing-row">
+              <span data-i18n="config.backingVolume">Volumen de pista cargada</span>
+              <input type="range" id="config-backing-vol" min="0" max="150" value="90" />
+              <span id="config-backing-vol-val" class="slider-val">90%</span>
+            </label>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-sessions" class="hw-modal-backdrop" hidden>
+      <div class="hw-modal-card sessions-card" role="dialog" aria-modal="true" aria-labelledby="modal-sessions-title">
+        <div class="modal-header">
+          <div class="modal-title" id="modal-sessions-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-folder"></use></svg>
+            <span data-i18n="sessions.title">Sesiones y canciones</span>
+          </div>
+          <button type="button" id="btn-close-sessions" class="modal-close-btn" data-i18n-aria="common.close">✕</button>
+        </div>
+        <form id="session-save-form" class="session-save-form">
+          <input id="session-name-input" type="text" maxlength="48" data-i18n-aria="sessions.name" data-i18n-placeholder="sessions.name" />
+          <button type="submit" id="btn-save-session" class="hw-btn settings-btn" data-i18n="common.save">Guardar</button>
+          <span id="session-loop-pill" class="settings-pill"></span>
+        </form>
+        <p id="sessions-feedback" class="sessions-feedback" role="status" hidden></p>
+        <div id="sessions-list-container" class="config-list-container sessions-list-container"></div>
+      </div>
+    </div>
+
+    <!-- Detector de tonalidad por micrófono -->
+    <div id="modal-tonality" class="hw-modal-backdrop" hidden>
+      <div class="hw-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-tonality-title">
+        <div class="modal-header">
+          <div class="modal-title" id="modal-tonality-title">
+            <svg viewBox="0 0 24 24"><use href="#icon-clef"></use></svg>
+            <span data-i18n="tonality.title">DETECTOR DE TONALIDAD (20s)</span>
+          </div>
+          <button type="button" id="btn-close-tonality" class="modal-close-btn" aria-label="Cerrar" data-i18n-aria="common.close">✕</button>
+        </div>
+
+        <div class="tonality-body">
+          <div class="mic-controls-row">
+            <button type="button" id="btn-mic-toggle" class="hw-btn mic-toggle-btn">
+              <svg viewBox="0 0 24 24"><use href="#icon-mic"></use></svg>
+              <span id="mic-btn-label">ABRIR MICRÓFONO</span>
+            </button>
+            <button type="button" id="btn-mic-demo" class="hw-btn mic-action-btn" title="Inyectar canto de prueba" data-i18n-title="tonality.voiceDemoTitle" data-i18n="tonality.voiceDemo">
+              DEMO VOZ
+            </button>
+            <button type="button" id="btn-mic-clear" class="hw-btn mic-action-btn" data-i18n="tonality.reset">
+              REINICIAR 20s
+            </button>
+          </div>
+
+          <div class="mic-telemetry-box">
+            <div class="telemetry-top">
+              <span id="live-pitch-badge" class="live-pitch-badge">Micrófono en pausa</span>
+              <span id="buffer-time-badge" class="buffer-time-badge">0.0s / 20s</span>
+            </div>
+            <div class="buffer-progress-bar">
+              <div id="buffer-progress-fill" class="buffer-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="detected-key-panel">
+            <span class="detected-label" data-i18n="tonality.estimatedKey">Tonalidad estimada (notas en amarillo y verde)</span>
+            <div id="detected-key-value" class="detected-key-value">— / —</div>
+            <div class="apply-key-actions">
+              <button type="button" id="btn-apply-major" class="hw-btn apply-key-btn btn-major" disabled>
+                APLICAR MAYOR
+              </button>
+              <button type="button" id="btn-apply-minor" class="hw-btn apply-key-btn btn-minor" disabled>
+                APLICAR MENOR
+              </button>
+            </div>
+          </div>
+
+          <div class="heatmap-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--heat-red)"></span><span data-i18n="tonality.heatRed">Rojo: mínima</span></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--heat-orange)"></span><span data-i18n="tonality.heatOrange">Naranja: baja</span></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--heat-yellow)"></span><span data-i18n="tonality.heatYellow">Amarillo: frecuente</span></span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--heat-green)"></span><span data-i18n="tonality.heatGreen">Verde: dominante</span></span>
+          </div>
+
+          <!-- Teclado cromático de 1 octava con referencia sonora al pulsar -->
+          <div class="chromatic-stage">
+            <div class="chromatic-hint" data-i18n="tonality.reference">Toca una tecla para escuchar la nota de referencia.</div>
+            <div class="chromatic-keyboard">
+              <!-- 7 Teclas Blancas -->
+              <div class="chrom-key-white" data-pc="0" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Do</span>
+              </div>
+              <div class="chrom-key-white" data-pc="2" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Re</span>
+              </div>
+              <div class="chrom-key-white" data-pc="4" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Mi</span>
+              </div>
+              <div class="chrom-key-white" data-pc="5" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Fa</span>
+              </div>
+              <div class="chrom-key-white" data-pc="7" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Sol</span>
+              </div>
+              <div class="chrom-key-white" data-pc="9" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">La</span>
+              </div>
+              <div class="chrom-key-white" data-pc="11" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Si</span>
+              </div>
+
+              <!-- 5 Teclas Negras -->
+              <div class="chrom-key-black" data-pc="1" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Do#</span>
+              </div>
+              <div class="chrom-key-black" data-pc="3" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Re#</span>
+              </div>
+              <div class="chrom-key-black" data-pc="6" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Fa#</span>
+              </div>
+              <div class="chrom-key-black" data-pc="8" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">Sol#</span>
+              </div>
+              <div class="chrom-key-black" data-pc="10" data-heat="0">
+                <div class="chrom-heat-bar"></div>
+                <span class="chrom-heat-dot"></span>
+                <span class="chrom-key-label">La#</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================
+         MODAL ESTUDIO DE MAQUETA
+         ======================================================= -->
+    <div id="modal-demo-result" class="hw-modal-backdrop" hidden>
+      <div class="hw-modal-card demo-studio-card" role="dialog" aria-modal="true" aria-labelledby="modal-demo-title">
+        <div class="modal-header">
+          <div class="modal-title" id="modal-demo-title">
+            <svg viewBox="0 0 24 24" style="stroke:var(--led-ruby-bright);"><use href="#icon-mic"></use></svg>
+            <span data-i18n="studio.title">ESTUDIO DE MAQUETA</span>
+          </div>
+          <button type="button" id="btn-close-demo-result" class="modal-close-btn" aria-label="Cerrar" data-i18n-aria="common.close">✕</button>
+        </div>
+
+        <div class="demo-studio-body">
+          <div id="demo-result-warning" class="demo-result-warning" hidden></div>
+
+          <!-- Forma de onda y recorte -->
+          <div class="studio-wave-box">
+            <div class="studio-wave-header">
+              <span class="wave-legend">
+                <span class="legend-dot" style="background:var(--led-emerald-bright)"></span><span data-i18n="studio.music">Música</span>
+                <span class="legend-dot" style="background:var(--led-amber-bright);margin-left:8px;"></span><span data-i18n="studio.voice">Voz</span>
+              </span>
+              <span id="studio-trim-readout" class="studio-trim-readout">0:00.0 — 0:00.0</span>
+            </div>
+            <canvas id="demo-waveform-canvas" class="demo-waveform-canvas" width="520" height="84"
+              tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"
+              aria-label="Posición en la mezcla" data-i18n-aria="studio.seek" aria-describedby="studio-wave-hint"></canvas>
+            <p id="studio-wave-hint" class="studio-wave-hint" data-i18n="studio.seekHint">Toca la onda para saltar a cualquier punto.</p>
+
+            <div class="trim-sliders-grid">
+              <label class="trim-slider-row">
+                <span data-i18n="studio.trimStart">Inicio</span>
+                <input type="range" id="trim-start-range" min="0" max="1000" value="0" />
+                <span id="trim-start-val" class="slider-val">0:00.0</span>
+              </label>
+              <label class="trim-slider-row">
+                <span data-i18n="studio.trimEnd">Final</span>
+                <input type="range" id="trim-end-range" min="0" max="1000" value="1000" />
+                <span id="trim-end-val" class="slider-val">0:00.0</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="studio-mixer-box">
+            <label class="mixer-row">
+              <span class="mixer-label is-music" data-i18n="studio.music">MÚSICA</span>
+              <input type="range" id="mix-music-vol" min="0" max="150" value="90" />
+              <span id="mix-music-val" class="slider-val">90%</span>
+            </label>
+            <label class="mixer-row" id="mix-voice-row">
+              <span class="mixer-label is-voice" data-i18n="studio.voice">VOZ</span>
+              <input type="range" id="mix-voice-vol" min="0" max="180" value="115" />
+              <span id="mix-voice-val" class="slider-val">115%</span>
+            </label>
+            <label class="mixer-row" id="mix-backing-row" hidden>
+              <span class="mixer-label is-backing" data-i18n="studio.backing">BASE</span>
+              <input type="range" id="mix-backing-vol" min="0" max="150" value="90" />
+              <span id="mix-backing-val" class="slider-val">90%</span>
+            </label>
+            <details id="studio-sync-details" class="studio-sync-details" hidden>
+              <summary id="studio-sync-summary"><span data-i18n="studio.syncFine">Ajuste fino SINCRO</span> · <span id="studio-sync-summary-val" class="slider-val">-110ms</span></summary>
+              <div class="sync-row" id="mix-sync-row">
+                <div class="sync-controls">
+                  <button type="button" id="btn-sync-minus" class="hw-btn sync-mini-btn" title="Adelantar voz 10 ms" data-i18n-title="studio.syncMinus">-10</button>
+                  <input type="range" id="mix-voice-sync" min="-400" max="150" step="1" value="-110" data-i18n-aria="studio.syncTitle" />
+                  <button type="button" id="btn-sync-plus" class="hw-btn sync-mini-btn" title="Retrasar voz 10 ms" data-i18n-title="studio.syncPlus">+10</button>
+                  <button type="button" id="btn-sync-auto" class="hw-btn sync-auto-btn" title="Auto-alinear voz con los golpes de música" data-i18n-title="studio.syncAuto" data-i18n="studio.auto">AUTO</button>
+                </div>
+                <span id="mix-sync-val" class="slider-val">-110ms</span>
+              </div>
+            </details>
+            <label class="mixer-row" id="mix-master-row">
+              <span class="mixer-label is-master">MASTER</span>
+              <input type="range" id="mix-master-vol" min="0" max="200" value="100" />
+              <span id="mix-master-val" class="slider-val">100%</span>
+            </label>
+            <div class="studio-vu-box" id="studio-vu-box">
+              <div class="studio-vu-header">
+                <button type="button" id="btn-master-comp" class="hw-btn studio-master-comp" aria-label="COMP, nivel 1 de 3">
+                  <span>COMP</span>
+                  <span class="led-strip-3" aria-hidden="true">
+                    <span class="led-dot on-cyan" id="comp-led-1"></span>
+                    <span class="led-dot" id="comp-led-2"></span>
+                    <span class="led-dot" id="comp-led-3"></span>
+                  </span>
+                </button>
+                <span data-i18n="studio.masterOutput">SALIDA</span>
+                <span id="studio-vu-db">-∞ dB</span>
+                <button type="button" id="studio-vu-clip" class="hw-btn studio-vu-clip" aria-label="Reiniciar testigo CLIP y pico sostenido" data-i18n-aria="studio.masterResetClip" data-i18n-title="studio.masterResetClip">CLIP</button>
+              </div>
+              <canvas id="studio-vu-canvas" width="520" height="24" aria-hidden="true"></canvas>
+              <div class="studio-vu-scale" aria-hidden="true">
+                <span>-36</span><span>-24</span><span>-12</span><span>-6</span><strong>0 dB</strong><span>+6</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-fx-grid">
+            <button type="button" id="btn-voice-echo" class="hw-btn studio-fx-btn">
+              <span data-i18n="studio.echo">ECO VOZ</span>
+              <span class="led-strip-3">
+                <span class="led-dot" id="echo-led-1"></span>
+                <span class="led-dot" id="echo-led-2"></span>
+                <span class="led-dot" id="echo-led-3"></span>
+              </span>
+            </button>
+            <button type="button" id="btn-voice-chorus" class="hw-btn studio-fx-btn">
+              <span data-i18n="studio.chorus">CHORUS VOZ</span>
+              <span class="led-strip-3">
+                <span class="led-dot" id="chorus-led-1"></span>
+                <span class="led-dot" id="chorus-led-2"></span>
+                <span class="led-dot" id="chorus-led-3"></span>
+              </span>
+            </button>
+            <button type="button" id="btn-voice-filter" class="hw-btn studio-fx-btn" aria-label="Filtro voz, nivel 0 de 3">
+              <span data-i18n="studio.filter">FILTRO VOZ</span>
+              <span class="led-strip-3" aria-hidden="true">
+                <span class="led-dot" id="filter-led-1"></span>
+                <span class="led-dot" id="filter-led-2"></span>
+                <span class="led-dot" id="filter-led-3"></span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Botones de Escucha en Vivo y Exportación Definitiva -->
+          <div class="studio-actions-grid">
+            <button type="button" id="btn-demo-preview-play" class="hw-btn studio-action-btn is-play">
+              <svg viewBox="0 0 24 24" style="width:14px;height:14px;"><use href="#icon-play"></use></svg>
+              <span id="demo-preview-label">ESCUCHAR MEZCLA</span>
+            </button>
+            <button type="button" id="btn-download-demo-wav" class="hw-btn studio-action-btn is-export">
+              EXPORTAR (.MP3)
+            </button>
+          </div>
+          <button type="button" id="btn-share-demo" class="hw-btn studio-action-btn is-share" hidden>
+            COMPARTIR MAQUETA (.MP3)
+          </button>
+          <section class="settings-block studio-video-block">
+            <div class="settings-heading"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"></use></svg><span data-i18n="studio.video.title">Generador de vídeo corto</span></h2></div>
+            <p data-i18n="studio.video.instructions">Usa la mezcla recortada como audio del vídeo.</p>
+            <div id="video-style-grid" class="video-style-grid" role="group" aria-label="Estilo de vídeo" data-i18n-aria="studio.video.style">
+              <button type="button" id="btn-video-style-pure" class="hw-btn video-style-btn" data-video-style="pure" aria-pressed="true">
+                <strong data-i18n="studio.video.pure">1 · Puro</strong>
+                <span data-i18n="studio.video.pureDesc">Cine limpio y minimalista</span>
+              </button>
+              <button type="button" id="btn-video-style-keys" class="hw-btn video-style-btn" data-video-style="keys" aria-pressed="false">
+                <strong data-i18n="studio.video.keys">2 · Escenario</strong>
+                <span data-i18n="studio.video.keysDesc">Teclado neón y haces de luz</span>
+              </button>
+              <button type="button" id="btn-video-style-orbit" class="hw-btn video-style-btn" data-video-style="orbit" aria-pressed="false">
+                <strong data-i18n="studio.video.orbit">3 · Club</strong>
+                <span data-i18n="studio.video.orbitDesc">Luces de concierto y efecto RGB</span>
+              </button>
+              <button type="button" id="btn-video-style-cosmos" class="hw-btn video-style-btn" data-video-style="cosmos" aria-pressed="false">
+                <strong data-i18n="studio.video.cosmos">4 · Videoclip</strong>
+                <span data-i18n="studio.video.cosmosDesc">Prisma, duotono y túnel estelar</span>
+              </button>
+            </div>
+            <input type="text" id="demo-video-title-input" maxlength="40" placeholder="Título del vídeo (opcional)" aria-label="Título del vídeo (opcional)" data-i18n-placeholder="studio.video.titleInput" data-i18n-aria="studio.video.titleInput">
+            <button type="button" id="btn-create-demo-video" class="hw-btn settings-btn" data-i18n="studio.video.create">Generar vídeo corto</button>
+            <p id="demo-video-status" role="status" hidden></p>
+            <progress id="demo-video-progress" max="100" value="0" aria-labelledby="btn-create-demo-video" hidden></progress>
+            <video id="demo-video-preview" controls playsinline preload="metadata" data-i18n-aria="studio.video.preview" hidden></video>
+            <div id="demo-video-actions" class="studio-video-actions" hidden>
+              <a id="demo-video-download" class="hw-btn settings-btn" data-i18n="studio.video.download">Descargar vídeo</a>
+              <button type="button" id="btn-share-demo-video" class="hw-btn settings-btn" data-i18n="studio.video.share">Compartir vídeo</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div id="session-toast" class="session-toast" role="status" hidden></div>
+  </div>
+
+  <div id="modal-help-hub" class="hw-modal-backdrop" hidden>
+    <section class="hw-modal-card help-hub-card" role="dialog" aria-modal="true" aria-labelledby="help-hub-title" aria-describedby="help-hub-intro">
+      <div class="modal-header">
+        <h2 class="modal-title" id="help-hub-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-help"></use></svg>
+          <span data-i18n="help.title">Centro de Ayuda</span>
+        </h2>
+        <button type="button" id="btn-close-help-hub" class="modal-close-btn" aria-label="Cerrar" data-i18n-aria="common.close">✕</button>
+      </div>
+      <div class="help-hub-body">
+        <p id="help-hub-intro" data-i18n="help.intro">Elige un bloque para recorrer los controles reales con globos interactivos.</p>
+        <div class="help-blocks">
+          <button type="button" class="help-block" data-help-block="panel">
+            <span class="help-block-title" data-i18n="help.panel.title">Panel frontal y sonido</span>
+            <span class="help-block-summary" data-i18n="help.panel.summary">Tonalidad, instrumentos, ritmo y progresiones.</span>
+            <span class="help-block-action" data-i18n="help.launch">Ver recorrido</span>
+          </button>
+          <button type="button" class="help-block" data-help-block="studio">
+            <span class="help-block-title" data-i18n="help.studio.title">Looper, Maquetas y Vídeos</span>
+            <span class="help-block-summary" data-i18n="help.studio.summary">Graba bucles, mezcla tu voz y guarda canciones o vídeos.</span>
+            <span class="help-block-action" data-i18n="help.launch">Ver recorrido</span>
+          </button>
+          <button type="button" class="help-block" data-help-block="expression">
+            <span class="help-block-title" data-i18n="help.expression.title">Clave de Sol (𝄞) y Expresión</span>
+            <span class="help-block-summary" data-i18n="help.expression.summary">Detecta la tonalidad y controla cómo responde cada tecla.</span>
+            <span class="help-block-action" data-i18n="help.launch">Ver recorrido</span>
+          </button>
+          <button type="button" class="help-block" data-help-block="config">
+            <span class="help-block-title" data-i18n="help.config.title">Configuración y Motor Avanzado</span>
+            <span class="help-block-summary" data-i18n="help.config.summary">Personaliza el banco, el motor, el micrófono y la cámara.</span>
+            <span class="help-block-action" data-i18n="help.launch">Ver recorrido</span>
+          </button>
+        </div>
+      </div>
+      <div class="help-hub-footer">
+        <button type="button" id="btn-help-quickstart" class="hw-btn settings-btn" data-i18n="help.quickstart">Guía rápida</button>
+        <button type="button" id="btn-close-help-hub-done" class="hw-btn settings-btn" data-i18n="help.done">¡Listo! Empezar a tocar</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="tutorial-overlay" class="tutorial-overlay" hidden>
+    <div class="tutorial-spotlight" aria-hidden="true"></div>
+    <div class="tutorial-pointer" aria-hidden="true" hidden></div>
+    <section class="tutorial-card" role="dialog" aria-modal="true" aria-labelledby="tutorial-step-title" aria-describedby="tutorial-step-body">
+      <div class="tutorial-copy" aria-live="polite" aria-atomic="true">
+        <div class="tutorial-heading">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+          <span id="tutorial-step-count"></span>
+        </div>
+        <h2 id="tutorial-step-title"></h2>
+        <p id="tutorial-step-body"></p>
+      </div>
+      <div id="tutorial-decision" class="tutorial-actions" hidden>
+        <button type="button" id="btn-tutorial-start-dice" class="hw-btn settings-btn" data-i18n="tutorial.startDice">¡Pulsa Dado 🎲 y empieza!</button>
+        <button type="button" id="btn-tutorial-open-advanced" class="hw-btn settings-btn" data-i18n="tutorial.advanced">Opciones avanzadas / Más información</button>
+      </div>
+      <div class="tutorial-actions">
+        <button type="button" id="btn-tutorial-skip" class="hw-btn settings-btn">Saltar</button>
+        <button type="button" id="btn-tutorial-prev" class="hw-btn settings-btn" data-i18n="common.previous">Anterior</button>
+        <button type="button" id="btn-tutorial-next" class="hw-btn settings-btn"></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- HUD de diagnóstico (?debug=1) -->
+  <div id="debug-hud" class="debug-hud" hidden></div>
+
+  <script src="./js/vendor/lame.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
