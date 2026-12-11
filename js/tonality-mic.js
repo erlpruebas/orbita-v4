@@ -211,6 +211,7 @@ export async function toggleMicrophoneCapture(onUpdate) {
   } catch (err) {
     if (request.signal.aborted) return { ok: true, listening: false };
     stopMicrophoneCapture();
+    if (typeof document !== 'undefined') document.dispatchEvent(new Event('orbita:mic-error'));
     return {
       ok: false,
       error: err?.message || 'No se pudo acceder al micrófono.'

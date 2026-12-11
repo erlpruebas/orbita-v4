@@ -260,9 +260,6 @@ const messages = {
   'studio.video.titleInput': ['Título del vídeo (opcional)', 'Video title (optional)'],
   'studio.video.create': ['Generar vídeo corto', 'Make short video'],
   'studio.video.instructions': ['Usa la mezcla recortada como audio del vídeo.', 'Use the trimmed mix as the video soundtrack.'],
-  'studio.video.cameraTest': ['Probar cámara', 'Test camera'],
-  'studio.video.cameraTestStop': ['Parar cámara', 'Stop camera'],
-  'studio.video.cameraTestError': ['No se pudo abrir la cámara. Revisa el permiso.', 'Could not open the camera. Check permission.'],
   'studio.video.style': ['Estilo de vídeo', 'Video style'],
   'studio.video.pure': ['1 · Puro', '1 · Pure'],
   'studio.video.pureDesc': ['Cine limpio y minimalista', 'Clean, minimalist cinema'],
@@ -311,15 +308,6 @@ const messages = {
   'help.quickSong.title': ['🎵 Tu canción en 3 pasos', '🎵 Your song in 3 steps'],
   'help.quickSong.summary': ['Tararea para sacar el tono, marca el tempo con el dedo y toca. Sin grabar nada.', 'Hum to find the key, tap the tempo, and play. Nothing is recorded.'],
   'help.quickSong.action': ['Empezar los 3 pasos', 'Start the 3 steps'],
-  'help.qs.hum': ['1 · Tararea para sacar el tono', '1 · Hum to find the key'],
-  'help.qs.humListening': ['Escuchando… tararea o canta unos segundos.', 'Listening… hum or sing for a few seconds.'],
-  'help.qs.humDetected': ['Detectado: {pair}. Si te gusta, úsalo; si no, sigue tarareando.', 'Detected: {pair}. Use it if you like it, otherwise keep humming.'],
-  'help.qs.humError': ['No se pudo abrir el micrófono. Revisa el permiso en CONFIG.', 'Could not open the microphone. Check permission in CONFIG.'],
-  'help.qs.applyKey': ['Usar {pair}', 'Use {pair}'],
-  'help.qs.tap': ['2 · Marca el tempo tocando aquí', '2 · Tap the tempo here'],
-  'help.qs.bpm': ['Tempo actual: {bpm} BPM', 'Current tempo: {bpm} BPM'],
-  'help.qs.play': ['3 · ¡A tocar tu canción!', '3 · Play your song!'],
-  'help.qs.playNote': ['Suena la batería con tu tempo y tu tonalidad. Toca el teclado y canta encima.', 'Drums play at your tempo in your key. Play the keyboard and sing along.']
 };
 
 for (const { id, nameEs, nameEn, descEs, descEn } of CUSTOM_SCALE_PRESETS) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'orbita-v4-hw-v6';
+const CACHE_NAME = 'orbita-v4-hw-v7';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

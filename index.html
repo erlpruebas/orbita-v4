@@ -940,14 +940,6 @@
           <section class="settings-block studio-video-block">
             <div class="settings-heading"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"></use></svg><span data-i18n="studio.video.title">Generador de vídeo corto</span></h2></div>
             <p data-i18n="studio.video.instructions">Usa la mezcla recortada como audio del vídeo.</p>
-            <button type="button" id="btn-studio-camera-test" class="hw-btn settings-btn" aria-pressed="false" data-i18n="studio.video.cameraTest">Probar cámara</button>
-            <video id="studio-camera-preview-video" autoplay muted playsinline hidden></video>
-            <label class="config-backing-row" id="studio-camera-zoom-row" hidden>
-              <span data-i18n="config.cameraZoom">Encuadre de cámara</span>
-              <input type="range" id="studio-camera-zoom" min="55" max="150" value="78" />
-              <span id="studio-camera-zoom-val" class="slider-val">78%</span>
-            </label>
-            <p id="studio-camera-status" class="config-device-status" role="status" hidden></p>
             <div id="video-style-grid" class="video-style-grid" role="group" aria-label="Estilo de vídeo" data-i18n-aria="studio.video.style">
               <button type="button" id="btn-video-style-pure" class="hw-btn video-style-btn" data-video-style="pure" aria-pressed="true">
                 <strong data-i18n="studio.video.pure">1 · Puro</strong>
@@ -995,7 +987,7 @@
       <div class="help-hub-body">
         <p id="help-hub-intro" data-i18n="help.intro">Elige un bloque para recorrer los controles reales con globos interactivos.</p>
         <div class="help-blocks">
-          <button type="button" class="help-block" id="btn-quick-song">
+          <button type="button" class="help-block" id="btn-quick-song" data-help-block="cancion">
             <span class="help-block-title" data-i18n="help.quickSong.title">🎵 Tu canción en 3 pasos</span>
             <span class="help-block-summary" data-i18n="help.quickSong.summary">Tararea para sacar el tono, marca el tempo con el dedo y toca. Sin grabar nada.</span>
             <span class="help-block-action" data-i18n="help.quickSong.action">Empezar los 3 pasos</span>
@@ -1020,21 +1012,6 @@
             <span class="help-block-summary" data-i18n="help.config.summary">Personaliza el banco, el motor, el micrófono y la cámara.</span>
             <span class="help-block-action" data-i18n="help.launch">Ver recorrido</span>
           </button>
-        </div>
-        <div id="quick-song-panel" class="quick-song-panel" hidden>
-          <div class="quick-song-step">
-            <button type="button" id="qs-hum-btn" class="hw-btn settings-btn settings-device-btn" data-i18n="help.qs.hum">1 · Tararea para sacar el tono</button>
-            <p id="qs-hum-status" class="config-help-text" role="status"></p>
-            <button type="button" id="qs-apply-btn" class="hw-btn settings-btn" hidden></button>
-          </div>
-          <div class="quick-song-step">
-            <button type="button" id="qs-tap-btn" class="hw-btn settings-btn settings-device-btn" data-i18n="help.qs.tap">2 · Marca el tempo tocando aquí</button>
-            <p id="qs-bpm" class="config-help-text" role="status"></p>
-          </div>
-          <div class="quick-song-step">
-            <button type="button" id="qs-play-btn" class="hw-btn settings-btn settings-device-btn" data-i18n="help.qs.play">3 · ¡A tocar tu canción!</button>
-            <p class="config-help-text" data-i18n="help.qs.playNote">Suena la batería con tu tempo y tu tonalidad. Toca el teclado y canta encima.</p>
-          </div>
         </div>
       </div>
       <div class="help-hub-footer">

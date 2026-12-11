@@ -49,8 +49,15 @@ export function handleTapTempo() {
     const computedBpm = Math.round(60000 / avgMs);
     if (computedBpm >= 40 && computedBpm <= 220) {
       onBpmChanged(computedBpm);
+      document.dispatchEvent(new CustomEvent('orbita:tap-valid'));
+      return true;
     }
   }
+  return false;
+}
+
+export function resetTapTempo() {
+  tapTimes = [];
 }
 
 /**

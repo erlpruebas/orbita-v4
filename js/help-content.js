@@ -4,6 +4,16 @@ function step(target, [esTitle, esBody], [enTitle, enBody]) {
   return { target, es: { title: esTitle, body: esBody }, en: { title: enTitle, body: enBody } };
 }
 
+function flowStep(target, advance, [esTitle, esBody], [enTitle, enBody], active) {
+  return {
+    target,
+    advance,
+    es: { title: esTitle, body: esBody },
+    en: { title: enTitle, body: enBody },
+    ...(active ? { activeBody: { es: { title: active[0][0], body: active[0][1] }, en: { title: active[1][0], body: active[1][1] } } } : {})
+  };
+}
+
 const tonality = step('.module-tonality',
   ['Tonalidad', 'Elige la nota raíz con las flechas. El selector alterna Mayor (M), menor (m) y Custom (🔧). En Custom puedes asignar un acorde M, m o 7 a cada tecla desde CONFIG.'],
   ['Key', 'Choose the root note with the arrows. The selector cycles through Major (M), minor (m) and Custom (🔧). In Custom, assign an M, m or 7 chord to each key in Settings.']
@@ -23,6 +33,30 @@ export const QUICK_START_STEPS = Object.freeze([
 ]);
 
 export const HELP_BLOCKS = Object.freeze({
+  cancion: [
+    flowStep('#btn-play-mode', 'melody',
+      ['1 · Saca el tono: modo Melodía', 'Pulsa el selector de modo hasta que quede en Melodía. Es el modo para tocar notas sueltas y cantar encima.'],
+      ['1 · Find your key: Melody mode', 'Tap the mode selector until it shows Melody. That is the mode for playing single notes and singing along.']),
+    flowStep('#btn-open-tonality', 'tonalityOpen',
+      ['1 · Saca el tono: abre la Clave de Sol', 'Pulsa el botón 𝄞 de la cabecera para abrir el detector de tonalidad.'],
+      ['1 · Find your key: open the Treble Clef', 'Tap the 𝄞 button in the header to open the key detector.']),
+    flowStep('#btn-mic-toggle', 'micDetected',
+      ['1 · Saca el tono: abre el micrófono y canta', 'Pulsa el micrófono y canta o tararea unos segundos. Si el permiso falla, reinténtalo o sigue con la tonalidad actual.'],
+      ['1 · Find your key: open the mic and sing', 'Tap the microphone and sing or hum for a few seconds. If permission fails, retry it or continue with the current key.'],
+      [['Sigue cantando o tarareando', 'Te estoy escuchando. Tararea una melodía sencilla unos segundos hasta que el detector estime tu tonalidad. Con 10–20 s de canto la estimación se estabiliza.'], ['Keep singing or humming', 'I am listening. Hum a simple melody for a few seconds until the detector estimates your key. With 10–20 s of singing the estimate stabilizes.']]),
+    flowStep('#btn-apply-major, #btn-apply-minor', 'applied',
+      ['1 · Saca el tono: acepta el tono', 'Elige MAYOR o MENOR según la estimación (y la 2.ª opción si dudas). Al aplicar, la escala del teclado se ajusta a tu tono.'],
+      ['1 · Find your key: accept the key', 'Choose MAJOR or MINOR from the estimate (or the 2nd choice if unsure). Applying sets the keyboard scale to your key.']),
+    flowStep('#tempo-screen', 'tapValid',
+      ['2 · Marca el ritmo', 'Toca varias veces seguidas la pantalla de tempo al ritmo de tu canción. Cuando el tempo sea válido podrás avanzar; sigue tocando para afinarlo.'],
+      ['2 · Set the rhythm', 'Tap the tempo display repeatedly in time with your song. Once the tempo is valid you can move on; keep tapping to fine-tune it.']),
+    flowStep('#btn-drum-toggle', 'drumOn',
+      ['3 · Toca y canta: pulsa Play', 'Pulsa ▶ en la batería para que suene la base a tu tempo.'],
+      ['3 · Play and sing: press Play', 'Tap ▶ on the drums so the backing plays at your tempo.']),
+    flowStep('.keyboard-zone', 'final',
+      ['3 · Toca y canta', 'Toca el teclado y canta encima. Si quieres acordes, cambia el selector de modo cuando acabes. Pulsa Listo cuando quieras seguir tocando.'],
+      ['3 · Play and sing', 'Play the keyboard and sing along. If you want chords, switch the mode selector when you finish. Tap Done when you are ready to keep playing.'])
+  ],
   panel: [
     step('.module-left-stack',
       ['Modo, efectos y acompañamiento', 'Alterna entre Melodía y Acordes. El Humanizador varía el tiempo y la intensidad. La Reverb añade ambiente. En Acompañamiento, 0 es Manual y del 1 al 9 se activan patrones que siguen el grado que tocas o la progresión.'],

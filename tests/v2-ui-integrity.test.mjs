@@ -189,10 +189,10 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   assert.equal(manifest.name, 'ÓRBITA v4 — Sintetizador & Beats');
   assert.equal(manifest.short_name, 'ÓRBITA v4');
   assert.equal(manifest.id, './orbita-v4');
-  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v6';/);
+  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v7';/);
 
   const listeners = new Map();
-  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
+  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
   const deleted = [];
   runInNewContext(serviceWorker, {
     self: { addEventListener: (type, listener) => listeners.set(type, listener), clients: { claim() {} } },
@@ -201,7 +201,7 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   let activation;
   listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
+  assert.deepEqual(deleted, ['orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
 });
 
 test('Clave de Sol tiene afinación y segunda opción ocultas de inicio y traducidas', () => {
@@ -343,7 +343,7 @@ test('la Guía rápida y los cuatro bloques bilingües apuntan a controles reale
     '.keyboard-zone', '#btn-play-mode', '.module-tonality', '#btn-beat-dice'
   ]);
   assert.deepEqual(Object.entries(HELP_BLOCKS).map(([block, steps]) => [block, steps.length]), [
-    ['panel', 5], ['studio', 3], ['expression', 3], ['config', 5]
+    ['cancion', 7], ['panel', 5], ['studio', 3], ['expression', 3], ['config', 5]
   ]);
   assert.deepEqual([...html.matchAll(/data-help-block="([^"]+)"/g)].map(([, block]) => block), Object.keys(HELP_BLOCKS));
   for (const id of ['modal-help-hub', 'btn-help-quickstart', 'btn-close-help-hub-done',
