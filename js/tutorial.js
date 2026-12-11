@@ -194,7 +194,7 @@ export function initTutorial() {
 
   document.getElementById('btn-quick-song')?.addEventListener('click', () => {
     qsPanel.hidden = !qsPanel.hidden;
-    if (!qsPanel.hidden) renderQuickSong();
+    if (!qsPanel.hidden) { renderQuickSong(); qsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   });
 
   qsHumBtn?.addEventListener('click', async () => {

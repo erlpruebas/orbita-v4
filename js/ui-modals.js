@@ -90,6 +90,7 @@ let waveformPointerId = null;
 let micTestRequest = null;
 let micTestStatus = null;
 let micTestLive = null;
+let studioCameraTest = null;
 let cameraTest = null;
 let cameraTestStatus = null;
 
@@ -433,6 +434,58 @@ async function toggleConfigCamera() {
     cameraTestStatus = 'config.camera.error';
     renderCameraTest();
   }
+}
+
+function renderStudioCameraButton() {
+  const button = document.getElementById('btn-studio-camera-test');
+  if (!button) return;
+  button.setAttribute('aria-pressed', String(Boolean(studioCameraTest)));
+  button.textContent = translate(studioCameraTest ? 'studio.video.cameraTestStop' : 'studio.video.cameraTest');
+}
+
+// Mismo encuadre que la vista previa en vivo de la grabación (demo-recorder):
+// CSS scale/contain según el zoom guardado, válido también para el vídeo final.
+function applyStudioCameraZoom(zoom) {
+  const video = document.getElementById('studio-camera-preview-video');
+  if (!video?.style) return;
+  video.style.objectFit = zoom < 1 ? 'contain' : 'cover';
+  video.style.transform = `scaleX(-1) scale(${zoom < 1 ? 0.6 + 0.4 * zoom : zoom})`;
+}
+
+function stopStudioCameraTest() {
+  if (!studioCameraTest) return;
+  studioCameraTest.stream?.getTracks().forEach(track => track.stop());
+  studioCameraTest = null;
+  const video = document.getElementById('studio-camera-preview-video');
+  if (video) { video.srcObject = null; video.hidden = true; }
+  const row = document.getElementById('studio-camera-zoom-row');
+  if (row) row.hidden = true;
+  renderStudioCameraButton();
+}
+
+async function toggleStudioCameraTest() {
+  if (studioCameraTest) { stopStudioCameraTest(); return; }
+  const video = document.getElementById('studio-camera-preview-video');
+  const row = document.getElementById('studio-camera-zoom-row');
+  const status = document.getElementById('studio-camera-status');
+  try {
+    const stream = await openFrontCameraStream();
+    studioCameraTest = { stream };
+    video.srcObject = stream;
+    video.hidden = false;
+    row.hidden = false;
+    const zoom = getState().cameraZoom;
+    const input = document.getElementById('studio-camera-zoom');
+    const val = document.getElementById('studio-camera-zoom-val');
+    if (input) input.value = String(Math.round(zoom * 100));
+    if (val) val.textContent = `${Math.round(zoom * 100)}%`;
+    applyStudioCameraZoom(zoom);
+    status.hidden = true;
+  } catch (_) {
+    status.hidden = false;
+    status.textContent = translate('studio.video.cameraTestError');
+  }
+  renderStudioCameraButton();
 }
 
 function stopMicTestLive() {
@@ -1408,6 +1461,13 @@ export function initModalsUI() {
   });
   document.getElementById('btn-test-mic').addEventListener('click', testConfigMic);
   document.getElementById('btn-test-camera').addEventListener('click', toggleConfigCamera);
+  document.getElementById('btn-studio-camera-test')?.addEventListener('click', toggleStudioCameraTest);
+  document.getElementById('studio-camera-zoom')?.addEventListener('input', ({ target }) => {
+    const zoom = Number(target.value) / 100;
+    document.getElementById('studio-camera-zoom-val').textContent = `${target.value}%`;
+    setState({ cameraZoom: zoom });
+    applyStudioCameraZoom(zoom);
+  });
   document.getElementById('config-camera-zoom').addEventListener('input', ({ target }) => {
     setState({ cameraZoom: Number(target.value) / 100 });
   });
@@ -1757,6 +1817,7 @@ export function initModalsUI() {
     setPreviewPlayBtnState(false);
     resetStudioMasterMeter();
     resetDemoVideo();
+    stopStudioCameraTest();
     if (modalDemo) modalDemo.hidden = true;
   });
   document.getElementById('btn-create-demo-video').addEventListener('click', createDemoVideo);
@@ -1777,6 +1838,7 @@ export function initModalsUI() {
         if (backdrop === modalDemo) {
           resetStudioMasterMeter();
           resetDemoVideo();
+          stopStudioCameraTest();
         }
         if (backdrop === modalConfig) stopConfigDeviceTests();
         backdrop.hidden = true;

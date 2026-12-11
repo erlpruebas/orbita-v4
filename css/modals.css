@@ -1322,6 +1322,13 @@
 
 #btn-share-demo-video { color: var(--led-emerald-bright); }
 .studio-video-block [hidden] { display: none; }
+#studio-camera-preview-video {
+  width: min(100%, 220px);
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-module);
+  background: #000;
+  align-self: center;
+}
 
 /* Centro de Ayuda y globos */
 #modal-help-hub { position: fixed; }
