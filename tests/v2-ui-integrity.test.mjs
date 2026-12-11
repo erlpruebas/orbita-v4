@@ -189,10 +189,10 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   assert.equal(manifest.name, 'ÓRBITA v4 — Sintetizador & Beats');
   assert.equal(manifest.short_name, 'ÓRBITA v4');
   assert.equal(manifest.id, './orbita-v4');
-  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v7';/);
+  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v8';/);
 
   const listeners = new Map();
-  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
+  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v8', 'orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
   const deleted = [];
   runInNewContext(serviceWorker, {
     self: { addEventListener: (type, listener) => listeners.set(type, listener), clients: { claim() {} } },
@@ -201,7 +201,7 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   let activation;
   listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
+  assert.deepEqual(deleted, ['orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
 });
 
 test('Clave de Sol tiene afinación y segunda opción ocultas de inicio y traducidas', () => {
@@ -371,8 +371,8 @@ test('la Guía rápida y los cuatro bloques bilingües apuntan a controles reale
   assert.equal(t('tutorial.advanced', 'es'), 'Opciones avanzadas / Más información');
 });
 
-test('la Guía rápida muestra la decisión y cada recorrido devuelve el foco al Centro de Ayuda', context => {
-  const { lang, tutorialDone } = getState();
+test('la Guía rápida y sus recorridos devuelven el foco al Centro de Ayuda', context => {
+  const { lang, playMode, tutorialDone } = getState();
   let focused;
   const element = () => Object.assign(new EventTarget(), {
     hidden: true,
@@ -405,10 +405,13 @@ test('la Guía rápida muestra la decisión y cada recorrido devuelve el foco al
   hub.querySelectorAll = () => blocks.map(({ button }) => button);
   hub.querySelector = selector => blocks.find(({ name }) => selector === `[data-help-block="${name}"]`).button;
   globalThis.window = new EventTarget();
-  globalThis.document = { getElementById: id => el[id], querySelectorAll: () => [element()] };
+  globalThis.document = Object.assign(new EventTarget(), {
+    getElementById: id => el[id],
+    querySelectorAll: () => [element()]
+  });
   context.after(() => {
     overlay.hidden = true;
-    setState({ lang, tutorialDone });
+    setState({ lang, playMode, tutorialDone });
     delete globalThis.window;
     delete globalThis.document;
   });
@@ -446,7 +449,8 @@ test('la Guía rápida muestra la decisión y cada recorrido devuelve el foco al
     assert.equal(hub.hidden, false);
     assert.equal(chassis.inert, true);
 
-    for (const { steps, button } of blocks) {
+    for (const { name, steps, button } of blocks) {
+      if (name === 'cancion') continue;
       click(button);
       assert.equal(hub.hidden, true);
       assert.equal(overlay.hidden, false);
@@ -459,6 +463,48 @@ test('la Guía rápida muestra la decisión y cada recorrido devuelve el foco al
       assert.equal(focused, button);
     }
   }
+
+  const song = blocks.find(({ name }) => name === 'cancion').button;
+  const detector = el['modal-tonality'];
+  const prev = el['btn-tutorial-prev'];
+  el['btn-play-mode'].click = () => setState({ playMode: 'chord' });
+  el['btn-open-tonality'].click = () => { detector.hidden = false; };
+  el['btn-close-tonality'].click = () => {
+    detector.hidden = true;
+    document.dispatchEvent(new Event('orbita:tonality-closed'));
+  };
+  setState({ playMode: 'melody' });
+  click(song);
+  checkStep(HELP_BLOCKS.cancion[0].en);
+  assert.equal(getState().playMode, 'chord');
+  assert.equal(prev.disabled, false);
+  click(prev);
+  assert.equal(hub.hidden, false);
+  assert.equal(focused, song);
+  click(song);
+  click(next);
+  checkStep(HELP_BLOCKS.cancion[1].en);
+  click(next);
+  checkStep(HELP_BLOCKS.cancion[2].en);
+  assert.equal(detector.hidden, false);
+  assert.equal(next.disabled, false);
+  assert.equal(next.textContent, t('common.next', 'en'));
+  click(next);
+  checkStep(HELP_BLOCKS.cancion[4].en);
+  assert.equal(detector.hidden, true);
+  click(prev);
+  checkStep(HELP_BLOCKS.cancion[2].en);
+  assert.equal(detector.hidden, false);
+  click(prev);
+  checkStep(HELP_BLOCKS.cancion[1].en);
+  assert.equal(detector.hidden, true);
+  click(next);
+  click(el['btn-tutorial-skip']);
+  assert.equal(detector.hidden, true);
+  assert.equal(hub.hidden, false);
+  assert.equal(chassis.inert, true);
+  assert.equal(focused, song);
+
   click(el['btn-help-quickstart']);
   checkStep(QUICK_START_STEPS[0].en);
   assert.equal(hub.hidden, true);

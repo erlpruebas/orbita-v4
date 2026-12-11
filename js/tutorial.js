@@ -115,7 +115,7 @@ export function initTutorial() {
     overlay.classList.toggle('is-decision', isDecision);
     decision.hidden = !isDecision;
     next.hidden = isDecision;
-    prev.disabled = stepIndex === 0;
+    prev.disabled = stepIndex === 0 && !isCancion();
     count.textContent = step
       ? t('tutorial.progress', lang, { step: stepIndex + 1, total: tour.length })
       : t('help.quickstart', lang);
@@ -124,24 +124,23 @@ export function initTutorial() {
     title.textContent = copy?.title ?? t('tutorial.decision.title', lang);
     body.textContent = copy?.body ?? t('tutorial.decision.body', lang);
     const isBlockEnd = activeBlock && stepIndex === tour.length - 1;
-    next.textContent = t(isBlockEnd ? 'tutorial.finish' : 'common.next', lang);
-    next.disabled = isCancion() && !!step && step.advance !== 'final' && !cancionConditionMet(step);
+    next.textContent = t(isBlockEnd && !isCancion() ? 'tutorial.finish' : 'common.next', lang);
     skip.textContent = t(isDecision ? 'tutorial.silent' : 'tutorial.skip', lang);
     card.scrollTop = 0;
     positionTutorial();
   }
 
   function showTour(block = null) {
+    if (block === 'cancion') selectChords();
     activeBlock = block;
     stepIndex = 0;
-    cancionFlags = { micReady: false, micTried: false, applied: false, tapValid: false };
+    skippedKeyChoice = false;
     chassis.inert = block !== 'cancion';
     overlay.classList.toggle('is-interactive', block === 'cancion');
     hub.hidden = true;
     overlay.hidden = false;
-    if (block === 'cancion') startCancionPoll();
-    else stopCancionPoll();
-    onEnterCancionStep();
+    stopCancionPoll();
+    if (isCancion()) cancionTimer = setInterval(pollCancion, 400);
     renderTutorial();
     next.focus({ preventScroll: true });
   }
@@ -158,7 +157,6 @@ export function initTutorial() {
   function closeHelp() {
     setState({ tutorialDone: true });
     stopCancionPoll();
-    if (isCancion()) stopMicrophoneCapture();
     overlay.hidden = true;
     hub.hidden = true;
     chassis.inert = false;
@@ -167,70 +165,60 @@ export function initTutorial() {
 
   function finishTour() {
     stopCancionPoll();
+    if (isCancion()) {
+      overlay.hidden = true;
+      closeCancionDetector();
+      chassis.inert = true;
+    }
     if (activeBlock) showHub(hub.querySelector(`[data-help-block="${activeBlock}"]`));
     else closeHelp();
   }
 
   // --- Tu canción en 3 pasos: globos sobre controles reales, avance por estado/eventos ---
-  let cancionFlags = { micReady: false, micTried: false, applied: false, tapValid: false };
+  let skippedKeyChoice = false;
   let cancionTimer = null;
 
   const isCancion = () => activeBlock === 'cancion';
   const cancionStep = () => steps()[stepIndex];
+  const isCancionAt = advance => isCancion() && !overlay.hidden && cancionStep()?.advance === advance;
+  const cancionIndex = advance => steps().findIndex(step => step.advance === advance);
+  const tonalityModal = () => document.getElementById('modal-tonality');
 
-  function cancionConditionMet(step) {
-    if (!step) return false;
-    switch (step.advance) {
-      case 'melody': return getState().playMode === 'melody';
-      case 'tonalityOpen': return !document.getElementById('modal-tonality')?.hidden;
-      case 'micDetected': return cancionFlags.micReady;
-      case 'applied': return cancionFlags.applied;
-      case 'tapValid': return cancionFlags.tapValid;
-      case 'drumOn': return getState().drumPlaying;
-      default: return false;
-    }
+  function selectChords() {
+    if (getState().playMode !== 'chord') document.getElementById('btn-play-mode').click();
   }
 
-  function onEnterCancionStep() {
-    if (!isCancion()) return;
-    const step = cancionStep();
-    if (step?.advance === 'micDetected') {
-      clearTonalityBuffer();
-      cancionFlags.micReady = false;
-      cancionFlags.micTried = false;
-    }
-    if (step?.advance === 'tapValid') {
-      resetTapTempo();
-      cancionFlags.tapValid = false;
-    }
-    if (step?.advance === 'applied') cancionFlags.applied = false;
+  function closeCancionDetector() {
+    if (tonalityModal()?.hidden === false) document.getElementById('btn-close-tonality').click();
+    else stopMicrophoneCapture();
   }
 
-  function tryAdvanceCancion() {
-    if (!isCancion() || overlay.hidden) return;
-    let guard = 0;
-    while (stepIndex < steps().length - 1 && cancionConditionMet(cancionStep()) && guard++ < 10) {
-      stepIndex += 1;
-      onEnterCancionStep();
+  function goToCancionStep(index) {
+    stepIndex = index;
+    const { advance } = cancionStep();
+    const detectorOpen = tonalityModal()?.hidden === false;
+    if (advance === 'micDetected' || advance === 'applied') {
+      if (!detectorOpen) document.getElementById('btn-open-tonality').click();
+      if (advance === 'micDetected') clearTonalityBuffer();
+      else skippedKeyChoice = false;
+    } else if (detectorOpen) {
+      closeCancionDetector();
     }
+    if (advance === 'tapValid') resetTapTempo();
     renderTutorial();
   }
 
   function pollCancion() {
     if (!isCancion() || overlay.hidden) return;
-    const step = cancionStep();
-    if (step?.advance === 'micDetected') {
-      if (isMicListening()) cancionFlags.micTried = true;
-      if (computeTonalityAnalysis()?.detected) cancionFlags.micReady = true;
-      else if (cancionFlags.micTried && !isMicListening()) cancionFlags.micReady = true;
+    if (isCancionAt('tonalityOpen') && tonalityModal()?.hidden === false) {
+      goToCancionStep(stepIndex + 1);
+    } else if (isCancionAt('micDetected') && computeTonalityAnalysis().detected) {
+      goToCancionStep(stepIndex + 1);
+    } else if (isCancionAt('micDetected')) {
+      renderTutorial();
+    } else {
+      positionTutorial();
     }
-    positionTutorial();
-    tryAdvanceCancion();
-  }
-
-  function startCancionPoll() {
-    stopCancionPoll();
-    cancionTimer = setInterval(pollCancion, 400);
   }
 
   function stopCancionPoll() {
@@ -252,13 +240,32 @@ export function initTutorial() {
 
   skip.addEventListener('click', finishTour);
   prev.addEventListener('click', () => {
-    stepIndex -= 1;
-    renderTutorial();
+    if (stepIndex === 0) {
+      if (isCancion()) finishTour();
+      return;
+    }
+    if (isCancion()) {
+      goToCancionStep(isCancionAt('tapValid') && skippedKeyChoice ? cancionIndex('micDetected') : stepIndex - 1);
+    } else {
+      stepIndex -= 1;
+      renderTutorial();
+    }
     if (prev.disabled) next.focus({ preventScroll: true });
   });
   next.addEventListener('click', () => {
     if (activeBlock && stepIndex === steps().length - 1) {
       finishTour();
+      return;
+    }
+    if (isCancion()) {
+      if (isCancionAt('micDetected') && !computeTonalityAnalysis().detected) {
+        skippedKeyChoice = true;
+        goToCancionStep(cancionIndex('tapValid'));
+      } else {
+        const selectMode = isCancionAt('chord');
+        goToCancionStep(stepIndex + 1);
+        if (selectMode) selectChords();
+      }
       return;
     }
     stepIndex += 1;
@@ -277,28 +284,24 @@ export function initTutorial() {
   window.visualViewport?.addEventListener('resize', positionTutorial);
   subscribe((_state, keys) => {
     if (!overlay.hidden && keys.includes('lang')) renderTutorial();
-    if (isCancion() && !overlay.hidden && keys.some(key => ['playMode', 'drumPlaying'].includes(key))) tryAdvanceCancion();
+    if ((isCancionAt('chord') && keys.includes('playMode') && getState().playMode === 'chord')
+      || (isCancionAt('drumOn') && keys.includes('drumPlaying') && getState().drumPlaying)) {
+      goToCancionStep(stepIndex + 1);
+    }
   });
 
   document.addEventListener?.('orbita:tonality-applied', () => {
-    cancionFlags.applied = true;
-    tryAdvanceCancion();
+    if (isCancionAt('applied') || isCancionAt('micDetected')) {
+      skippedKeyChoice = false;
+      goToCancionStep(cancionIndex('tapValid'));
+    }
   });
   document.addEventListener?.('orbita:tap-valid', () => {
-    cancionFlags.tapValid = true;
-    if (isCancion()) renderTutorial();
-  });
-  document.addEventListener?.('orbita:mic-error', () => {
-    cancionFlags.micReady = true;
-    if (isCancion()) renderTutorial();
+    if (isCancionAt('tapValid')) goToCancionStep(stepIndex + 1);
   });
   document.addEventListener?.('orbita:tonality-closed', () => {
-    if (!isCancion() || overlay.hidden) return;
-    const tour = steps();
-    const openIndex = tour.findIndex(step => step.advance === 'tonalityOpen');
-    if (openIndex >= 0 && ['micDetected', 'applied'].includes(cancionStep()?.advance)) {
-      stepIndex = openIndex;
-      renderTutorial();
+    if (isCancionAt('micDetected') || isCancionAt('applied')) {
+      goToCancionStep(cancionIndex('tonalityOpen'));
     }
   });
 
