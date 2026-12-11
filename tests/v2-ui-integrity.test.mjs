@@ -189,10 +189,10 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   assert.equal(manifest.name, 'ÓRBITA v4 — Sintetizador & Beats');
   assert.equal(manifest.short_name, 'ÓRBITA v4');
   assert.equal(manifest.id, './orbita-v4');
-  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v8';/);
+  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v9';/);
 
   const listeners = new Map();
-  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v8', 'orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
+  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v9', 'orbita-v4-hw-v8', 'orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
   const deleted = [];
   runInNewContext(serviceWorker, {
     self: { addEventListener: (type, listener) => listeners.set(type, listener), clients: { claim() {} } },
@@ -201,7 +201,7 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   let activation;
   listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
+  assert.deepEqual(deleted, ['orbita-v4-hw-v8', 'orbita-v4-hw-v7', 'orbita-v4-hw-v6', 'orbita-v4-hw-v5', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
 });
 
 test('Clave de Sol tiene afinación y segunda opción ocultas de inicio y traducidas', () => {
@@ -372,7 +372,7 @@ test('la Guía rápida y los cuatro bloques bilingües apuntan a controles reale
 });
 
 test('la Guía rápida y sus recorridos devuelven el foco al Centro de Ayuda', context => {
-  const { lang, playMode, tutorialDone } = getState();
+  const { lang, playMode, rootSemitone, scaleMode, tutorialDone } = getState();
   let focused;
   const element = () => Object.assign(new EventTarget(), {
     hidden: true,
@@ -411,7 +411,7 @@ test('la Guía rápida y sus recorridos devuelven el foco al Centro de Ayuda', c
   });
   context.after(() => {
     overlay.hidden = true;
-    setState({ lang, playMode, tutorialDone });
+    setState({ lang, playMode, rootSemitone, scaleMode, tutorialDone });
     delete globalThis.window;
     delete globalThis.document;
   });
@@ -467,13 +467,21 @@ test('la Guía rápida y sus recorridos devuelven el foco al Centro de Ayuda', c
   const song = blocks.find(({ name }) => name === 'cancion').button;
   const detector = el['modal-tonality'];
   const prev = el['btn-tutorial-prev'];
+  let defaultSuggested = false;
+  document.addEventListener('orbita:tonality-guide-default', event => { defaultSuggested = event.detail; });
   el['btn-play-mode'].click = () => setState({ playMode: 'chord' });
   el['btn-open-tonality'].click = () => { detector.hidden = false; };
   el['btn-close-tonality'].click = () => {
     detector.hidden = true;
     document.dispatchEvent(new Event('orbita:tonality-closed'));
   };
-  setState({ playMode: 'melody' });
+  el['btn-apply-major'].click = () => {
+    assert.equal(defaultSuggested, true);
+    setState({ rootSemitone: 0, scaleMode: 'M' });
+    detector.hidden = true;
+    document.dispatchEvent(new Event('orbita:tonality-applied'));
+  };
+  setState({ playMode: 'melody', rootSemitone: 7, scaleMode: 'm' });
   click(song);
   checkStep(HELP_BLOCKS.cancion[0].en);
   assert.equal(getState().playMode, 'chord');
@@ -490,8 +498,19 @@ test('la Guía rápida y sus recorridos devuelven el foco al Centro de Ayuda', c
   assert.equal(next.disabled, false);
   assert.equal(next.textContent, t('common.next', 'en'));
   click(next);
+  const chooseKey = { ...HELP_BLOCKS.cancion[3].en, body: t('tutorial.defaultKey', 'en') };
+  checkStep(chooseKey);
+  assert.equal(defaultSuggested, true);
+  assert.equal(detector.hidden, false);
+  assert.equal(getState().rootSemitone, 7);
+  click(next);
   checkStep(HELP_BLOCKS.cancion[4].en);
+  assert.equal(getState().rootSemitone, 0);
+  assert.equal(getState().scaleMode, 'M');
+  assert.equal(defaultSuggested, false);
   assert.equal(detector.hidden, true);
+  click(prev);
+  checkStep(chooseKey);
   click(prev);
   checkStep(HELP_BLOCKS.cancion[2].en);
   assert.equal(detector.hidden, false);

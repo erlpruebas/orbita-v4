@@ -32,7 +32,7 @@ import {
 } from '../js/audio-core.js';
 import {
   DRUM_PATTERNS, getActiveDrumPattern, getActiveDrumSwing, getActiveHarmonicRootMidi, getDrumSwingDelay,
-  playDrumPreviewOnce, setActiveHarmonicRootMidi,
+  playDrumPreviewOnce, setActiveHarmonicRootMidi, setKeyboard808Midi,
   stopActiveBassDrums, stopDrumPreview, triggerDrumPatternStep
 } from '../js/drum-engine.js';
 import {
@@ -2037,6 +2037,7 @@ test('el reloj coordina progresión, acompañamiento, teclado, Dado y looper', a
       const first = oscillators().length;
       const t = audio.currentTime + 0.05;
       const pattern = { kit: 'drill', tracks: { 8: 'XG.', L: '..X' } };
+      setKeyboard808Midi(null);
       setActiveHarmonicRootMidi(69);
       try {
         triggerDrumPatternStep(pattern, 0, t, output);
@@ -2054,6 +2055,39 @@ test('el reloj coordina progresión, acompañamiento, teclado, Dado y looper', a
         assert.equal(hit.stopTimes.at(-1), audio.currentTime);
       } finally {
         setActiveHarmonicRootMidi(null);
+      }
+    });
+
+    await context.test('la cola del 808 sigue las teclas y conserva la última nota al soltar', () => {
+      const original = { ...getState() };
+      const output = audio.createGain();
+      const pattern = { kit: 'trap', tracks: { 8: 'X' } };
+      const start = audio.currentTime + 0.02;
+      try {
+        setState({ rootSemitone: 0, scaleMode: 'M', playMode: 'chord', accompaniment: 0 });
+        triggerDrumPatternStep(pattern, 0, start, output);
+        const sub = oscillators().at(-1);
+        assert.equal(sub.frequency.ramps[0].value, midiToFreq(36));
+
+        audio.currentTime = start + 0.05;
+        pressKey('keydown', 'KeyX'); // Mi
+        assert.equal(sub.detune.targets.at(-1).value, -800);
+        pressKey('keydown', 'KeyD'); // Fa
+        assert.equal(sub.detune.targets.at(-1).value, -700);
+        pressKey('keyup', 'KeyD');
+        assert.equal(sub.detune.targets.at(-1).value, -800);
+        const changes = sub.detune.targets.length;
+        pressKey('keyup', 'KeyX');
+        assert.equal(sub.detune.targets.length, changes);
+        assert.equal(sub.stopTimes.length, 1);
+        triggerDrumPatternStep(pattern, 0, audio.currentTime + 0.10, output);
+        assert.equal(oscillators().at(-1).frequency.ramps[0].value, midiToFreq(28));
+      } finally {
+        pressKey('keyup', 'KeyD');
+        pressKey('keyup', 'KeyX');
+        stopActiveBassDrums(output);
+        setKeyboard808Midi(null);
+        setState(original);
       }
     });
 

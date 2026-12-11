@@ -79,6 +79,7 @@ const settingsOptions = {
 let activeConfigTab = 'sounds';
 let previewingId = null;
 let lastTonalitySnapshot = null;
+let suggestGuideKey = false;
 let customPreview = null;
 let videoJob = null;
 let videoUrl = null;
@@ -830,12 +831,25 @@ function updateTonalityModalDOM(snapshot) {
   });
 
   const { detected, alternative, tuningOffsetCents = 0 } = snapshot;
+  const suggested = suggestGuideKey && !detected;
   const pairLabel = ({ majorRoot, minorRoot }) =>
     `${getNoteNameTitle(majorRoot, notation)} M / ${getNoteNameTitle(minorRoot, notation)} m`;
+  const keyLabel = document.getElementById('detected-key-label');
   const keyValEl = document.getElementById('detected-key-value');
-  if (keyValEl) keyValEl.textContent = detected ? pairLabel(detected) : '— / —';
-  renderTonalityApplyButtons(detected, document.getElementById('btn-apply-major'),
-    document.getElementById('btn-apply-minor'), notation);
+  const majorButton = document.getElementById('btn-apply-major');
+  if (keyLabel) keyLabel.textContent = translate(suggested ? 'tonality.suggestedKey' : 'tonality.estimatedKey');
+  if (keyValEl) {
+    keyValEl.textContent = detected ? pairLabel(detected) : suggested
+      ? translate('tonality.majorKey', { note: getNoteNameTitle(0, notation) })
+      : '— / —';
+  }
+  renderTonalityApplyButtons(detected, majorButton, document.getElementById('btn-apply-minor'), notation);
+  if (suggested && majorButton) {
+    majorButton.disabled = false;
+    majorButton.textContent = translate('tonality.applyKey', {
+      key: translate('tonality.majorKey', { note: getNoteNameUpper(0, notation) }).toUpperCase()
+    });
+  }
 
   const tuningBadge = document.getElementById('detected-tuning-badge');
   if (tuningBadge) {
@@ -1438,6 +1452,10 @@ export function initModalsUI() {
   });
   // --- SERVICIO 2: DETECTOR DE TONALIDAD (CLAVE DE SOL) ---
   registerTonalityUIUpdater(updateTonalityModalDOM);
+  document.addEventListener('orbita:tonality-guide-default', event => {
+    suggestGuideKey = event.detail;
+    if (lastTonalitySnapshot) updateTonalityModalDOM(lastTonalitySnapshot);
+  });
 
   document.getElementById('btn-open-tonality')?.addEventListener('click', () => {
     ensureAudioUnlocked();
@@ -1476,10 +1494,11 @@ export function initModalsUI() {
     [document.getElementById('btn-apply-alt-minor'), 'alternative', 'minorRoot', 'm']
   ]) {
     button?.addEventListener('click', () => {
-      const pair = lastTonalitySnapshot?.[choice];
-      if (!pair) return;
+      const defaultRoot = suggestGuideKey && choice === 'detected' && mode === 'M' ? 0 : null;
+      const rootSemitone = lastTonalitySnapshot?.[choice]?.[root] ?? defaultRoot;
+      if (rootSemitone === null) return;
       stopMicrophoneCapture();
-      setState({ rootSemitone: pair[root], scaleMode: mode });
+      setState({ rootSemitone, scaleMode: mode });
       if (modalTonality) modalTonality.hidden = true;
       document.dispatchEvent(new CustomEvent('orbita:tonality-applied'));
       playTonicReferencePreview();

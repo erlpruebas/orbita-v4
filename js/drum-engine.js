@@ -403,6 +403,7 @@ export const DRUM_PATTERNS = [
 
 let manualRootMidi = null;
 let progressionRootMidi = null;
+let keyboard808Midi = null;
 
 export function setActiveHarmonicRootMidi(midiNote, source = 'manual') {
   const note = Number.isInteger(midiNote) ? midiNote : null;
@@ -416,6 +417,20 @@ function foldIntoOctave(midi, octaveStart) {
 
 export function getActiveHarmonicRootMidi() {
   return manualRootMidi ?? progressionRootMidi ?? foldIntoOctave(getState().rootSemitone, 25);
+}
+
+export function setKeyboard808Midi(midiNote) {
+  const note = Number.isInteger(midiNote) ? foldIntoOctave(midiNote, 25) : null;
+  if (keyboard808Midi === note) return;
+  keyboard808Midi = note;
+  if (activeBass.size === 0) return;
+  const target = note ?? foldIntoOctave(getActiveHarmonicRootMidi(), 25);
+  const now = ensureAudioUnlocked().currentTime;
+  for (const group of activeBass) {
+    if (group.detune && group.endsAt > now) {
+      group.detune.setTargetAtTime((target - group.baseMidi) * 100, now, 0.008);
+    }
+  }
 }
 
 export function getDrumPatternById(patternId) {
@@ -646,8 +661,13 @@ function playBass(ctx, kit, dest, t, vel, log, glide) {
   choke(latestBass.get(dest), t);
   const group = startChokeGroup(ctx, dest, t);
   const root = getActiveHarmonicRootMidi();
-  const hz = midiToFreq(foldIntoOctave(root, log ? 36 : 25));
+  const midi = log ? foldIntoOctave(root, 36) : keyboard808Midi ?? foldIntoOctave(root, 25);
+  const hz = midiToFreq(midi);
   const osc = sweptOscillator(ctx, 'sine', hz * (log ? 2.6 : 2.3), hz, log ? 0.038 : 0.028, t);
+  if (!log) {
+    group.baseMidi = midi;
+    group.detune = osc.detune;
+  }
   const decay = kit.bass[log ? 1 : 0];
   if (glide) {
     osc.frequency.setValueAtTime(hz, t + 0.055);

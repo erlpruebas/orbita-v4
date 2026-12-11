@@ -11,7 +11,7 @@ import { adaptMelodyNoteToChord, getActiveChordContext, getDiatonicDegrees, getD
 import { startHumanizedVoiceGroup, getActivePreset } from './synth-presets.js';
 import { engageAccompanimentKey, isAnyAccompanimentKeyHeld, releaseAccompanimentKey } from './accompaniment.js';
 import { getTransportSnapshot, recordNoteStart, recordNoteEnd, toggleProgressionPlayback } from './clock-looper.js';
-import { setActiveHarmonicRootMidi } from './drum-engine.js';
+import { setActiveHarmonicRootMidi, setKeyboard808Midi } from './drum-engine.js';
 import { POPULAR_PROGRESSIONS, selectProgression, setProgressionVisualCallback } from './progressions.js';
 import { t } from './i18n.js';
 
@@ -26,6 +26,7 @@ const KEY_CODE_TO_DEGREE = {
 };
 
 const activeManualVoices = new Map();  // sourceKey -> { degreeIndex, handle }
+const held808Notes = new Map();        // sourceKey -> nota MIDI que realmente toca la tecla
 const pointerState = new Map();        // pointerId -> { degreeIndex, startY, hasSlid }
 const degreeActiveSources = new Map(); // degreeIndex -> Map<sourceKey, usesAccompaniment>
 let progressionDegree = null;
@@ -108,6 +109,14 @@ function triggerDegreeDown(degreeIndex, sourceKey, initialYNorm = 0.78) {
   updateHarmonicRoot(st);
   updateKeyVisualState(degreeIndex, initialYNorm);
 
+  const notes = getDegreeTriggerNotes(degreeIndex, st);
+  if (st.playMode === 'melody' && st.autoHarmonizer === true) {
+    const activeChord = getActiveChordContext();
+    if (activeChord) notes[0] = adaptMelodyNoteToChord(notes[0], activeChord).midi;
+  }
+  held808Notes.set(sourceKey, notes[0]);
+  setKeyboard808Midi(notes[0]);
+
   if (usesAccompaniment) {
     // Modo con Acompañamiento Automático (1..9): Enganche Instantáneo (Late-Press Catch-Up)
     if (!accompanimentWasPressed) {
@@ -118,11 +127,6 @@ function triggerDegreeDown(degreeIndex, sourceKey, initialYNorm = 0.78) {
   }
 
   // Melodía sobre una progresión y teclado manual comparten la ruta de voz directa.
-  const notes = getDegreeTriggerNotes(degreeIndex, st);
-  if (st.playMode === 'melody' && st.autoHarmonizer === true) {
-    const activeChord = getActiveChordContext();
-    if (activeChord) notes[0] = adaptMelodyNoteToChord(notes[0], activeChord).midi;
-  }
   const preset = getActivePreset();
   const vel = 0.92;
 
@@ -145,6 +149,8 @@ function triggerDegreeDown(degreeIndex, sourceKey, initialYNorm = 0.78) {
 
 function triggerDegreeUp(degreeIndex, sourceKey) {
   removeSourceFromDegree(degreeIndex, sourceKey);
+  held808Notes.delete(sourceKey);
+  if (held808Notes.size > 0) setKeyboard808Midi(Array.from(held808Notes.values()).at(-1));
 
   // Cerrar voz manual suavemente con su envolvente de release (sin barridos ni clics)
   const manual = activeManualVoices.get(sourceKey);
