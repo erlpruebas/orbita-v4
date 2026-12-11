@@ -189,10 +189,10 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   assert.equal(manifest.name, 'ÓRBITA v4 — Sintetizador & Beats');
   assert.equal(manifest.short_name, 'ÓRBITA v4');
   assert.equal(manifest.id, './orbita-v4');
-  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v3';/);
+  assert.match(serviceWorker, /const CACHE_NAME = 'orbita-v4-hw-v4';/);
 
   const listeners = new Map();
-  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
+  const keys = ['orbita-v2-cache', 'orbita-v3-hw-v3', 'orbita-v4-hw-v4', 'orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old', 'otra-cache'];
   const deleted = [];
   runInNewContext(serviceWorker, {
     self: { addEventListener: (type, listener) => listeners.set(type, listener), clients: { claim() {} } },
@@ -201,7 +201,7 @@ test('la PWA tiene identidad v4 y solo elimina cachés antiguas de v4', async ()
   let activation;
   listeners.get('activate')({ waitUntil: promise => { activation = promise; } });
   await activation;
-  assert.deepEqual(deleted, ['orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
+  assert.deepEqual(deleted, ['orbita-v4-hw-v3', 'orbita-v4-hw-v2', 'orbita-v4-hw-v1', 'orbita-v4-old']);
 });
 
 test('Clave de Sol tiene afinación y segunda opción ocultas de inicio y traducidas', () => {

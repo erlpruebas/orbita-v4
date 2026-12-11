@@ -2,7 +2,7 @@ const MAJOR_INTERVALS = [0, 2, 4, 5, 7, 9, 11];
 const KK_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const KK_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 const RMS_FLOOR = 0.004;
-const SIGMA = 0.24;
+const SIGMA = 0.35;
 
 const pitchClass = midi => ((midi % 12) + 12) % 12;
 const gaussian = distance => Math.exp(-0.5 * (distance / SIGMA) ** 2);
@@ -124,16 +124,53 @@ function stableFrames(samples, p90) {
   return stable;
 }
 
-function estimateTuning(frames) {
-  const totalWeight = frames.reduce((sum, frame) => sum + frame.weight, 0);
+// Agrupa los frames estables en notas y resume cada una en su mediana ponderada.
+// El histograma por notas (no por frames) evita que el portamento entre sílabas
+// ensucie los pitch-classes vecinos.
+function segmentNotes(frames) {
+  const segments = [];
+  let note = { start: frames[0].timestamp, end: frames[0].timestamp, samples: [frames[0]] };
+  const saveNote = () => {
+    if (note.samples.length < 2 || (note.end - note.start < 80 && note.samples.length < 3)) return;
+    const sorted = [...note.samples].sort((a, b) => a.midi - b.midi);
+    const totalWeight = note.samples.reduce((sum, sample) => sum + sample.weight, 0);
+    let accumulated = 0;
+    let midi = sorted.at(-1).midi;
+    for (const sample of sorted) {
+      accumulated += sample.weight;
+      if (accumulated >= totalWeight / 2) { midi = sample.midi; break; }
+    }
+    segments.push({ timestamp: note.start, midi, weight: totalWeight });
+  };
+  for (let i = 1; i < frames.length; i++) {
+    const { timestamp, midi } = frames[i];
+    const mean = note.samples.reduce((sum, sample) => sum + sample.midi, 0) / note.samples.length;
+    if (timestamp - note.end <= 160 && Math.abs(midi - mean) <= 0.6) {
+      note.end = timestamp;
+      note.samples.push(frames[i]);
+    } else {
+      saveNote();
+      note = { start: timestamp, end: timestamp, samples: [frames[i]] };
+    }
+  }
+  saveNote();
+  return segments;
+}
+
+function estimateTuning(units) {
+  const totalWeight = units.reduce((sum, unit) => sum + unit.weight, 0);
   let bestDelta = 0;
   let bestScore = -Infinity;
-  for (let cents = -40; cents <= 40; cents += 5) {
+  // Sigma de afinación más ancha que la del histograma (0,24): con sigma estrecha,
+  // un cantante a ±50-60 cents del temperamento cae en el semitono vecino y el
+  // ajuste "corrige" hacia el lado equivocado. Rango ±60 cents.
+  for (let cents = -60; cents <= 60; cents += 5) {
     const delta = cents / 100;
     let fit = 0;
-    for (const { midi, weight } of frames) {
+    for (const { midi, weight } of units) {
       const shifted = midi - delta;
-      fit += weight * gaussian(shifted - Math.round(shifted));
+      const distance = shifted - Math.round(shifted);
+      fit += weight * Math.exp(-0.5 * (distance / 0.4) ** 2);
     }
     const score = fit / totalWeight - 0.06 * (delta / 0.5) ** 2;
     if (score > bestScore) {
@@ -209,9 +246,11 @@ export function analyzePitchSamples(samples) {
   const frames = stableFrames(audible, p90);
   if (frames.length < 4) return emptyAnalysis();
 
-  const bestDelta = estimateTuning(frames);
+  const segments = segmentNotes(frames);
+  const units = segments.length >= 3 ? segments : frames;
+  const bestDelta = estimateTuning(units);
   const energies = new Float32Array(12);
-  for (const { midi, weight } of frames) {
+  for (const { midi, weight } of units) {
     const shifted = midi - bestDelta;
     const center = Math.round(shifted);
     for (let offset = -1; offset <= 1; offset++) {
