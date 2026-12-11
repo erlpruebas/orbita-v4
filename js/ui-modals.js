@@ -89,6 +89,7 @@ let videoStyleId = VIDEO_STYLES[0];
 let waveformPointerId = null;
 let micTestRequest = null;
 let micTestStatus = null;
+let micTestLive = null;
 let cameraTest = null;
 let cameraTestStatus = null;
 
@@ -306,19 +307,21 @@ function renderMicTest() {
   const status = document.getElementById('config-mic-status');
   const meter = document.getElementById('config-mic-level');
   const { key, mic, measurement } = micTestStatus ?? {};
-  const type = mic && translate(`config.mic.${mic.usedSource}`);
-  const device = mic?.deviceLabel ? `${mic.deviceLabel} (${type})` : type;
+  const type = mic && mic.usedSource !== 'unknown' ? translate(`config.mic.${mic.usedSource}`) : null;
+  const device = [mic?.deviceLabel, type ? `(${type})` : null].filter(Boolean).join(' ');
   status.hidden = !key;
   status.textContent = key ? translate(key, { device }) : '';
   if (mic?.fellBackToInternal) status.textContent += ` ${translate('config.mic.fallback')}`;
   if (measurement) status.dataset.signal = String(measurement.hasSignal);
   else delete status.dataset.signal;
   meter.hidden = !measurement;
-  meter.value = measurement ? Math.max(0, 100 + 20 * Math.log10(measurement.peak)) : 0;
-  document.getElementById('btn-test-mic').disabled = Boolean(micTestRequest);
+  meter.value = measurement ? (measurement.level ?? 0) : 0;
+  document.getElementById('btn-test-mic').disabled = Boolean(micTestRequest && !micTestLive);
 }
 
 async function testConfigMic() {
+  // Segundo toque (o cerrar CONFIG): parar la prueba en vivo.
+  if (micTestRequest || micTestLive) { stopConfigDeviceTests(); return; }
   const request = new AbortController();
   micTestRequest = request;
   micTestStatus = { key: 'config.mic.testing' };
@@ -328,17 +331,41 @@ async function testConfigMic() {
   try {
     const options = { audioContext: ensureAudioUnlocked(), signal };
     mic = await acquireVocalMicrophoneStream(undefined, options);
+    if (signal.aborted) return;
     const { stream, ...device } = mic;
-    const measurement = await probeStreamSignal(stream, 240, options);
-    if (!signal.aborted) micTestStatus = { key: measurement.hasSignal ? 'config.mic.signal' : 'config.mic.silent', mic: device, measurement };
+    const ctx = options.audioContext;
+    const source = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const data = new Float32Array(analyser.fftSize);
+    let level = 0;
+    let peakEver = 0;
+    const startedAt = performance.now();
+    micTestLive = { stream, source, analyser, interval: null };
+    // Medidor en vivo: escala dB (−60..0 → 0..100) con ataque rápido y caída suave.
+    const tick = () => {
+      if (signal.aborted) return;
+      analyser.getFloatTimeDomainData(data);
+      let peak = 0;
+      for (const value of data) if (Number.isFinite(value)) peak = Math.max(peak, Math.abs(value));
+      peakEver = Math.max(peakEver, peak);
+      const target = peak > 0 ? Math.min(100, Math.max(0, (20 * Math.log10(peak) + 60) * 100 / 60)) : 0;
+      level += (target - level) * (target > level ? 0.55 : 0.14);
+      const hasSignal = peakEver >= 0.00015;
+      const key = hasSignal ? 'config.mic.signal'
+        : (performance.now() - startedAt > 4000 ? 'config.mic.silent' : 'config.mic.testing');
+      micTestStatus = { key, mic: device, measurement: { peak: peakEver, hasSignal, level } };
+      renderMicTest();
+    };
+    micTestLive.interval = setInterval(tick, 50);
+    tick();
   } catch (_) {
     if (!signal.aborted) micTestStatus = { key: 'config.mic.error' };
   } finally {
-    mic?.stream.getTracks().forEach(track => track.stop());
-    if (micTestRequest === request) {
-      micTestRequest = null;
-      renderMicTest();
-    }
+    if (mic?.stream && !micTestLive) mic.stream.getTracks().forEach(track => track.stop());
+    if (micTestRequest === request && !micTestLive) micTestRequest = null;
+    renderMicTest();
   }
 }
 
@@ -408,8 +435,18 @@ async function toggleConfigCamera() {
   }
 }
 
+function stopMicTestLive() {
+  if (!micTestLive) return;
+  clearInterval(micTestLive.interval);
+  micTestLive.source?.disconnect();
+  micTestLive.analyser?.disconnect();
+  micTestLive.stream?.getTracks().forEach(track => track.stop());
+  micTestLive = null;
+}
+
 function stopConfigDeviceTests() {
   micTestRequest?.abort();
+  stopMicTestLive();
   micTestRequest = null;
   micTestStatus = null;
   renderMicTest();

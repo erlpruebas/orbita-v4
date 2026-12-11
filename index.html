@@ -632,6 +632,8 @@
               <input type="range" id="config-backing-vol" min="0" max="150" value="90" />
               <span id="config-backing-vol-val" class="slider-val">90%</span>
             </label>
+            <p class="config-help-text" data-i18n="config.help.banks">Cómo cambiar de banco: abre las pestañas SONIDOS, ACOMP. o BATERÍAS y toca una fila para poner tu favorito en el hueco activo (1–9). El dado 🎲 de cada pestaña cambia solo el hueco 9 sin tocar tus favoritos. Las flechas del panel recorren los huecos 1–9.</p>
+            <p class="config-help-text" data-i18n="config.help.autodetect">Detección automática de tono: pulsa 𝄞 en la cabecera, canta o tararea 10–20 segundos y pulsa APLICAR en el par estimado (o en la 2.ª opción si dudas). La escala del teclado se ajusta sola.</p>
           </section>
         </div>
       </div>
@@ -715,6 +717,7 @@
               </div>
             </div>
           </div>
+          <p class="config-help-text" data-i18n="tonality.autoHelp">Detección automática: tararea o canta unos segundos con el micrófono encendido; con 10–20 s de canto el par estimado se estabiliza. Si duda entre dos, usa la 2.ª opción. APLICAR fija la escala del teclado.</p>
 
           <div class="heatmap-legend">
             <span class="legend-item"><span class="legend-swatch" style="background:var(--heat-red)"></span><span data-i18n="tonality.heatRed">Rojo: mínima</span></span>
@@ -1004,6 +1007,26 @@
             <span class="help-block-summary" data-i18n="help.config.summary">Personaliza el banco, el motor, el micrófono y la cámara.</span>
             <span class="help-block-action" data-i18n="help.launch">Ver recorrido</span>
           </button>
+          <button type="button" class="help-block" id="btn-quick-song">
+            <span class="help-block-title" data-i18n="help.quickSong.title">🎵 Tu canción en 3 pasos</span>
+            <span class="help-block-summary" data-i18n="help.quickSong.summary">Tararea para sacar el tono, marca el tempo con el dedo y toca. Sin grabar nada.</span>
+            <span class="help-block-action" data-i18n="help.quickSong.action">Empezar los 3 pasos</span>
+          </button>
+        </div>
+        <div id="quick-song-panel" class="quick-song-panel" hidden>
+          <div class="quick-song-step">
+            <button type="button" id="qs-hum-btn" class="hw-btn settings-btn settings-device-btn" data-i18n="help.qs.hum">1 · Tararea para sacar el tono</button>
+            <p id="qs-hum-status" class="config-help-text" role="status"></p>
+            <button type="button" id="qs-apply-btn" class="hw-btn settings-btn" hidden></button>
+          </div>
+          <div class="quick-song-step">
+            <button type="button" id="qs-tap-btn" class="hw-btn settings-btn settings-device-btn" data-i18n="help.qs.tap">2 · Marca el tempo tocando aquí</button>
+            <p id="qs-bpm" class="config-help-text" role="status"></p>
+          </div>
+          <div class="quick-song-step">
+            <button type="button" id="qs-play-btn" class="hw-btn settings-btn settings-device-btn" data-i18n="help.qs.play">3 · ¡A tocar tu canción!</button>
+            <p class="config-help-text" data-i18n="help.qs.playNote">Suena la batería con tu tempo y tu tonalidad. Toca el teclado y canta encima.</p>
+          </div>
         </div>
       </div>
       <div class="help-hub-footer">

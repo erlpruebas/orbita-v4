@@ -512,7 +512,7 @@ test('el filtro de voz tiene cuatro presets independientes de la captura', () =>
     { bleedStrength: 0, noiseStrength: 0, minGain: 1, roomDecay: 0, highpassHz: 40, deMudDb: 0, presenceDb: 0, lowpassHz: 20000, highBleedBoost: 1 },
     { bleedStrength: 1.0, noiseStrength: 0.70, minGain: 0.20, roomDecay: 0.48, highpassHz: 95, deMudDb: -2, presenceDb: 1.0, lowpassHz: 7500, highBleedBoost: 1.6 },
     { bleedStrength: 1.85, noiseStrength: 1.10, minGain: 0.06, roomDecay: 0.58, highpassHz: 135, deMudDb: -3.5, presenceDb: 0.5, lowpassHz: 4800, highBleedBoost: 2.8 },
-    { bleedStrength: 3.10, noiseStrength: 1.65, minGain: 0.015, roomDecay: 0.68, highpassHz: 175, deMudDb: -5, presenceDb: 0, lowpassHz: 3100, highBleedBoost: 4.8 }
+    { bleedStrength: 4.6, noiseStrength: 2.3, minGain: 0.004, roomDecay: 0.78, highpassHz: 220, deMudDb: -7, presenceDb: -1, lowpassHz: 2200, highBleedBoost: 7 }
   ];
   for (const [level, preset] of expected.entries()) assert.deepEqual(getVoiceFilterPreset(level), preset);
   getVoiceFilterPreset(0).highpassHz = 80;
@@ -2341,7 +2341,7 @@ test('el reloj coordina progresión, acompañamiento, teclado, Dado y looper', a
       assert.equal(voice.offset, 0.725);
       assert.equal(voice.startTime, music.startTime);
       assert.notEqual(voice.buffer, session.voiceBuffer);
-      const highpasses = audio.nodes.filter(node => node.type === 'highpass' && node.frequency.value === 175);
+      const highpasses = audio.nodes.filter(node => node.type === 'highpass' && node.frequency.value === 220);
       assert.equal(highpasses.length, 2);
       assert.equal(highpasses[0].connections[0], highpasses[1]);
       const [deMud] = highpasses[1].connections;
@@ -2351,7 +2351,7 @@ test('el reloj coordina progresión, acompañamiento, teclado, Dado y looper', a
       const [lowpass] = presence.connections;
       const [lowpass2] = lowpass.connections;
       const lowpasses = [lowpass, lowpass2];
-      assert.ok(lowpasses.every(node => node.type === 'lowpass' && node.frequency.value === 3100));
+      assert.ok(lowpasses.every(node => node.type === 'lowpass' && node.frequency.value === 2200));
       assert.deepEqual(lowpasses.map(node => node.Q.value), highpasses.map(node => node.Q.value));
       updateLivePreviewMix({ ...settings, voiceFilter: 2 });
       assert.ok(highpasses.every(node => node.frequency.targets.at(-1).value === 135));

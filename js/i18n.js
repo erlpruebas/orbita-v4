@@ -155,6 +155,8 @@ const messages = {
   'config.mic.silent': ['Sin señal · {device}', 'No signal · {device}'],
   'config.mic.fallback': ['El micrófono no dio señal. Se cambió al interno.', 'The microphone was silent. Switched to the internal mic.'],
   'config.mic.error': ['No se pudo probar el micrófono.', 'Could not test the microphone.'],
+  'config.help.banks': ['Cómo cambiar de banco: abre las pestañas SONIDOS, ACOMP. o BATERÍAS y toca una fila para poner tu favorito en el hueco activo (1–9). El dado 🎲 de cada pestaña cambia solo el hueco 9 sin tocar tus favoritos. Las flechas del panel recorren los huecos 1–9.', 'How to change banks: open the SOUNDS, ACCOMP. or DRUMS tabs and tap a row to place your favorite in the active slot (1–9). Each tab’s 🎲 dice only changes slot 9 and leaves your favorites untouched. The panel arrows cycle through slots 1–9.'],
+  'config.help.autodetect': ['Detección automática de tono: pulsa 𝄞 en la cabecera, canta o tararea 10–20 segundos y pulsa APLICAR en el par estimado (o en la 2.ª opción si dudas). La escala del teclado se ajusta sola.', 'Automatic key detection: tap 𝄞 in the header, sing or hum for 10–20 seconds and tap APPLY on the estimated pair (or the 2nd choice if unsure). The keyboard scale adjusts itself.'],
   'config.camera': ['Cámara frontal', 'Front camera'],
   'config.camera.on': ['Cámara frontal activada', 'Front camera on'],
   'config.camera.off': ['Cámara frontal desactivada', 'Front camera off'],
@@ -208,6 +210,7 @@ const messages = {
   'tonality.voiceDemoTitle': ['Probar con una melodía simulada', 'Try with a simulated melody'],
   'tonality.reset': ['REINICIAR 20s', 'RESET 20s'],
   'tonality.estimatedKey': ['Tonalidad estimada', 'Estimated key'],
+  'tonality.autoHelp': ['Detección automática: tararea o canta unos segundos con el micrófono encendido; con 10–20 s de canto el par estimado se estabiliza. Si duda entre dos, usa la 2.ª opción. APLICAR fija la escala del teclado.', 'Automatic detection: hum or sing for a few seconds with the microphone on; after 10–20 s the estimated pair stabilizes. If torn between two, use the 2nd choice. APPLY locks the keyboard scale.'],
   'tonality.autoTuning': ['Afinación auto: {cents} c', 'Auto tuning: {cents} c'],
   'tonality.alternativeKey': ['2.ª opción: {pair}', '2nd choice: {pair}'],
   'tonality.applyMajor': ['APLICAR MAYOR', 'APPLY MAJOR'],
@@ -301,6 +304,19 @@ const messages = {
   'help.launch': ['Ver recorrido', 'Start tour'],
   'help.quickstart': ['Guía rápida', 'Quick Start'],
   'help.done': ['¡Listo! Empezar a tocar', 'Ready! Start playing']
+  ,
+  'help.quickSong.title': ['🎵 Tu canción en 3 pasos', '🎵 Your song in 3 steps'],
+  'help.quickSong.summary': ['Tararea para sacar el tono, marca el tempo con el dedo y toca. Sin grabar nada.', 'Hum to find the key, tap the tempo, and play. Nothing is recorded.'],
+  'help.quickSong.action': ['Empezar los 3 pasos', 'Start the 3 steps'],
+  'help.qs.hum': ['1 · Tararea para sacar el tono', '1 · Hum to find the key'],
+  'help.qs.humListening': ['Escuchando… tararea o canta unos segundos.', 'Listening… hum or sing for a few seconds.'],
+  'help.qs.humDetected': ['Detectado: {pair}. Si te gusta, úsalo; si no, sigue tarareando.', 'Detected: {pair}. Use it if you like it, otherwise keep humming.'],
+  'help.qs.humError': ['No se pudo abrir el micrófono. Revisa el permiso en CONFIG.', 'Could not open the microphone. Check permission in CONFIG.'],
+  'help.qs.applyKey': ['Usar {pair}', 'Use {pair}'],
+  'help.qs.tap': ['2 · Marca el tempo tocando aquí', '2 · Tap the tempo here'],
+  'help.qs.bpm': ['Tempo actual: {bpm} BPM', 'Current tempo: {bpm} BPM'],
+  'help.qs.play': ['3 · ¡A tocar tu canción!', '3 · Play your song!'],
+  'help.qs.playNote': ['Suena la batería con tu tempo y tu tonalidad. Toca el teclado y canta encima.', 'Drums play at your tempo in your key. Play the keyboard and sing along.']
 };
 
 for (const { id, nameEs, nameEn, descEs, descEn } of CUSTOM_SCALE_PRESETS) {

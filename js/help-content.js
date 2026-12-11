@@ -69,6 +69,12 @@ export const HELP_BLOCKS = Object.freeze({
       ['Harmonizer and beat engine', 'The Automatic Harmonizer fits Melody notes to the active chord. Choose a Performance mode (Eco, Normal or Studio) and set the progression octave. Sidechain lowers the instrument volume on kick hits and Fill adds a drum break every four bars.']),
     step('#btn-open-config',
       ['Micrófono y encuadre de cámara', 'Selecciona Auto, Interno o Externo para el micrófono. Si la entrada externa queda en silencio, se prueba el interno cuando está disponible. Ajusta el zoom entre 55% y 150% y comprueba el encuadre con la vista previa 9:16.'],
-      ['Microphone and camera framing', 'Choose Auto, Internal or External for the microphone. If the external input is silent, the internal mic is tried when available. Set zoom from 55% to 150% and check the framing in the 9:16 preview.'])
+      ['Microphone and camera framing', 'Choose Auto, Internal or External for the microphone. If the external input is silent, the internal mic is tried when available. Set zoom from 55% to 150% and check the framing in the 9:16 preview.']),
+    step('#btn-open-config',
+      ['Cómo cambiar de banco', 'En CONFIG, abre SONIDOS, ACOMP. o BATERÍAS y toca una fila para dejar tu favorito en el hueco activo (1–9). El dado 🎲 de cada pestaña cambia solo el hueco 9 sin tocar tus favoritos, y las flechas del panel recorren los huecos 1–9.'],
+      ['How to change banks', 'In Settings, open SOUNDS, ACCOMP. or DRUMS and tap a row to place your favorite in the active slot (1–9). Each tab’s 🎲 dice only changes slot 9 and leaves your favorites untouched, and the panel arrows cycle through slots 1–9.']),
+    step('#btn-open-tonality',
+      ['Detección automática de tono', 'Pulsa 𝄞, canta o tararea 10–20 segundos y la app estima tu tonalidad. Pulsa APLICAR en el par superior (o en la 2.ª opción si dudas) y la escala del teclado se ajusta sola.'],
+      ['Automatic key detection', 'Tap 𝄞, sing or hum for 10–20 seconds and the app estimates your key. Tap APPLY on the top pair (or the 2nd choice if unsure) and the keyboard scale adjusts itself.'])
   ]
 });

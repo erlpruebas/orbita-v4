@@ -1174,6 +1174,28 @@
 #config-camera-status { color: var(--text-primary); }
 .config-device-status[data-signal="true"] { color: var(--led-emerald-bright); }
 .config-device-status[data-signal="false"] { color: var(--led-amber-bright); }
+.config-help-text {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-dim, #9a9da6);
+}
+.quick-song-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.quick-song-panel[hidden] { display: none; }
+.quick-song-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+.quick-song-step .settings-device-btn { width: 100%; }
+#qs-tap-btn { min-height: 56px; font-size: 15px; }
+#qs-play-btn { min-height: 48px; font-size: 15px; }
 #config-mic-level { width: min(45%, 140px); height: 12px; accent-color: var(--led-emerald); }
 #config-camera-preview-wrap {
   justify-self: center;

@@ -30,7 +30,7 @@ const SCALE_MODES = ['M', 'm', 'custom'];
 // Tap Tempo buffer
 let tapTimes = [];
 
-function handleTapTempo() {
+export function handleTapTempo() {
   const now = performance.now();
   // Si pasaron más de 2.2 segundos desde el último toque, reiniciar serie
   if (tapTimes.length > 0 && (now - tapTimes[tapTimes.length - 1]) > 2200) {

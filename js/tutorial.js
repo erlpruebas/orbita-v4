@@ -4,6 +4,9 @@ import { rollBeatDice } from './beat-dice.js';
 import { HELP_BLOCKS, QUICK_START_STEPS } from './help-content.js';
 import { resolveLang, t } from './i18n.js';
 import { getState, setState, subscribe } from './state.js';
+import { startOrRestartBeatTransport } from './clock-looper.js';
+import { isMicListening, stopMicrophoneCapture, toggleMicrophoneCapture } from './tonality-mic.js';
+import { handleTapTempo } from './ui-deck.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
@@ -148,6 +151,7 @@ export function initTutorial() {
 
   function closeHelp() {
     setState({ tutorialDone: true });
+    if (qsListening) { stopMicrophoneCapture(); qsListening = false; }
     overlay.hidden = true;
     hub.hidden = true;
     chassis.inert = false;
@@ -168,6 +172,61 @@ export function initTutorial() {
   document.getElementById('btn-close-help-hub-done').addEventListener('click', closeHelp);
   hub.addEventListener('click', event => {
     if (event.target === hub) closeHelp();
+  });
+
+  // --- Tu canción en 3 pasos: tararear (tono) → tap tempo → tocar (sin grabar) ---
+  const qsPanel = document.getElementById('quick-song-panel');
+  const qsHumBtn = document.getElementById('qs-hum-btn');
+  const qsHumStatus = document.getElementById('qs-hum-status');
+  const qsApplyBtn = document.getElementById('qs-apply-btn');
+  const qsTapBtn = document.getElementById('qs-tap-btn');
+  const qsBpm = document.getElementById('qs-bpm');
+  const qsPlayBtn = document.getElementById('qs-play-btn');
+  let qsDetected = null;
+  let qsListening = false;
+
+  function renderQuickSong() {
+    const { lang, bpm } = getState();
+    qsBpm.textContent = t('help.qs.bpm', lang, { bpm });
+    qsApplyBtn.hidden = !qsDetected;
+    if (qsDetected) qsApplyBtn.textContent = t('help.qs.applyKey', lang, { pair: qsDetected.combinedLabel });
+  }
+
+  document.getElementById('btn-quick-song')?.addEventListener('click', () => {
+    qsPanel.hidden = !qsPanel.hidden;
+    if (!qsPanel.hidden) renderQuickSong();
+  });
+
+  qsHumBtn?.addEventListener('click', async () => {
+    const { lang } = getState();
+    if (qsListening) { stopMicrophoneCapture(); qsListening = false; return; }
+    qsHumStatus.textContent = t('help.qs.humListening', lang);
+    const res = await toggleMicrophoneCapture(snapshot => {
+      qsListening = Boolean(snapshot?.isListening);
+      if (snapshot?.detected) {
+        qsDetected = snapshot.detected;
+        qsHumStatus.textContent = t('help.qs.humDetected', lang, { pair: snapshot.detected.combinedLabel });
+        renderQuickSong();
+      } else if (qsListening) {
+        qsHumStatus.textContent = t('help.qs.humListening', lang);
+      }
+    });
+    qsListening = Boolean(res?.ok && isMicListening());
+    if (!res?.ok) qsHumStatus.textContent = t('help.qs.humError', lang);
+  });
+
+  qsApplyBtn?.addEventListener('click', () => {
+    if (!qsDetected) return;
+    setState({ rootSemitone: qsDetected.preferredRoot, scaleMode: qsDetected.preferredMode });
+  });
+
+  qsTapBtn?.addEventListener('click', () => { handleTapTempo(); renderQuickSong(); });
+
+  qsPlayBtn?.addEventListener('click', () => {
+    if (qsListening) { stopMicrophoneCapture(); qsListening = false; }
+    setState({ playMode: 'melody' });
+    closeHelp();
+    startOrRestartBeatTransport({});
   });
 
   skip.addEventListener('click', finishTour);

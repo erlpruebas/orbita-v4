@@ -2,7 +2,7 @@ const VOICE_FILTER_PRESETS = [
   { bleedStrength: 0, noiseStrength: 0, minGain: 1, roomDecay: 0, highpassHz: 40, deMudDb: 0, presenceDb: 0, lowpassHz: 20000, highBleedBoost: 1 },
   { bleedStrength: 1.0, noiseStrength: 0.70, minGain: 0.20, roomDecay: 0.48, highpassHz: 95, deMudDb: -2, presenceDb: 1.0, lowpassHz: 7500, highBleedBoost: 1.6 },
   { bleedStrength: 1.85, noiseStrength: 1.10, minGain: 0.06, roomDecay: 0.58, highpassHz: 135, deMudDb: -3.5, presenceDb: 0.5, lowpassHz: 4800, highBleedBoost: 2.8 },
-  { bleedStrength: 3.10, noiseStrength: 1.65, minGain: 0.015, roomDecay: 0.68, highpassHz: 175, deMudDb: -5, presenceDb: 0, lowpassHz: 3100, highBleedBoost: 4.8 }
+  { bleedStrength: 4.6, noiseStrength: 2.3, minGain: 0.004, roomDecay: 0.78, highpassHz: 220, deMudDb: -7, presenceDb: -1, lowpassHz: 2200, highBleedBoost: 7 }
 ];
 
 export function getVoiceFilterPreset(level) {
